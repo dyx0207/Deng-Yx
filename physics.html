@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中考物理专项练习 · 错因定位</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .phy-mark {
+    width: 40px; height: 40px;
+    border-radius: 11px;
+    display: grid; place-items: center;
+    background: linear-gradient(140deg, #1F4580 0%, #2B5FA8 55%, #3E7CA8 100%);
+    color: #fff;
+    font-size: 17px; font-weight: 800;
+    box-shadow: 0 3px 10px rgba(31, 69, 128, .32), inset 0 1px 0 rgba(255, 255, 255, .28);
+    flex-shrink: 0;
+  }
+  .phy-hero { grid-template-columns: 1fr; }
+  .diff-grid { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 860px) {
+    .subject-grid { grid-template-columns: repeat(2, 1fr); }
+    .diff-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .subject-grid, .diff-grid { grid-template-columns: 1fr; }
+    .stat-strip { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .options { display: flex; flex-direction: column; }
+  .opt-text { flex: 1; }
+  .q-kp { margin-left: 10px; font-weight: 600; color: var(--ink-faint); letter-spacing: 0; }
+  .pager-btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .pager-btn.primary:hover:not(:disabled) { background: var(--blue-deep); color: #fff; }
+
+  .result-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+  .plan-why { font-size: 13.5px; color: var(--ink-soft); line-height: 1.75; margin-bottom: 12px; }
+
+  .stage-row { display: flex; gap: 12px; align-items: flex-start; padding: 11px 0; border-bottom: 1px dashed var(--line); }
+  .stage-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .stage-main { flex: 1; }
+  .stage-name { font-size: 14.5px; font-weight: 800; }
+  .stage-desc { font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; line-height: 1.6; }
+  .train-plan .stage-badge { background: var(--blue-tint); color: var(--blue-deep); min-width: 26px; justify-content: center; }
+  .train-plan .stage-badge.current { background: var(--blue); color: #fff; }
+  .train-plan .stage-badge.done { background: var(--green-tint); color: var(--green); }
+
+  .bar-name { width: 104px; flex-shrink: 0; font-size: 12.5px; color: var(--ink-soft); }
+  .mistake-list { display: flex; flex-direction: column; gap: 10px; }
+  .mistake-time { font-size: 11.5px; color: var(--ink-faint); }
+  .mistake-kp { font-size: 12.5px; font-weight: 700; color: var(--blue-deep); }
+  .cause-chip {
+    display: inline-block; font-size: 11.5px; font-weight: 800;
+    color: var(--red-deep); background: var(--red-tint);
+    border-radius: 999px; padding: 2px 9px; margin-right: 8px;
+  }
+  .muted-note { font-size: 12.5px; color: var(--ink-faint); line-height: 1.7; }
+  .phy-finish {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+    box-shadow: var(--shadow); padding: 26px 30px; margin-bottom: 22px;
+  }
+  .stage-result .stage-name { font-size: 17px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <div class="phy-mark">物</div>
+        <div class="brand">
+          <h1>中考物理专项练习</h1>
+          <p>专项训练 · 错因定位 · 薄弱点强化</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" id="btnSettings" aria-label="更多">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"></path>
+          </svg>
+        </button>
+        <div class="settings-menu" id="settingsMenu" hidden>
+          <button class="menu-item" id="menuReport">学习报告</button>
+          <button class="menu-item" id="menuAbout">关于本模块</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-home" class="view"></section>
+    <section id="view-quiz" class="view hidden"></section>
+    <section id="view-result" class="view hidden"></section>
+    <section id="view-train" class="view hidden"></section>
+    <section id="view-report" class="view hidden"></section>
+    <section id="view-about" class="view hidden"></section>
+  </main>
+
+  <footer class="footer">
+    <p>中考物理专项练习 · 8 个专项 × 4 档难度 · 记录保存在本机浏览器</p>
+  </footer>
+</div>
+
+<script src="physics-data-a.js"></script>
+<script src="physics-data-b.js"></script>
+<script src="physics-gen-a.js"></script>
+<script src="physics-gen-b.js"></script>
+<script src="physics-gen-c.js"></script>
+<script src="physics-app.js"></script>
+</body>
+</html>

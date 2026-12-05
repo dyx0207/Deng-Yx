@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中考英语刷题 · 专项训练与错因分析</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== 顶栏：左侧品牌，右侧最右端为"设置"螺母按钮 ===== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <button id="btnBack" class="icon-btn back-nav" title="返回上一级" aria-label="返回上一级" hidden>
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <div class="logo-mark en-mark" aria-hidden="true">En</div>
+        <div class="brand">
+          <h1>中考英语刷题</h1>
+          <p>专项训练 · 错因定位 · 薄弱点强化</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button id="btnSettings" class="icon-btn" title="设置" aria-label="设置">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+        <div id="settingsMenu" class="settings-menu" hidden>
+          <button class="menu-item" id="menuAbout" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>关于</span>
+          </button>
+          <button class="menu-item" type="button" onclick="window.location.href='https://4m1hh0czfhk60.doubao.link/app/app_17gp73a7244/chinese.html'">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span>切换到语文</span>
+          </button>
+          <button class="menu-item" type="button" onclick="window.location.href='https://4m1hh0czfhk60.doubao.link/app/app_17gpawtf4gh'">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12l-9 8 9 8H6"/></svg>
+            <span>切换到数学</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ===== 首页：选择专项与难度 ===== -->
+    <section id="view-home" class="view">
+      <div class="hero">
+        <div class="hero-text">
+          <p class="eyebrow">重庆中考英语 · 人教标准</p>
+          <h2>刷题不在多，<br>把每一道错题弄明白</h2>
+          <p class="hero-desc">选择专项与难度开始练习。做完后系统会逐题定位具体错因，并按你的薄弱点自动安排「基础巩固 → 同类强化 → 变式迁移」的针对性训练。</p>
+          <div class="hero-cta">
+            <button id="btnStartTop" class="btn btn-primary" type="button">开始练习</button>
+            <button id="btnReportTop" class="btn btn-ghost" type="button">学习报告</button>
+          </div>
+        </div>
+        <div class="hero-img">
+          <img src="assets/hero.jpg" alt="学生在书桌前认真做英语试卷的插画">
+        </div>
+      </div>
+
+      <div id="statStrip" class="stat-strip"></div>
+
+      <div class="section-block">
+        <div class="section-head">
+          <h3>① 选择练习专项</h3>
+          <p>六大专项覆盖中考英语主要题型</p>
+        </div>
+        <div id="subjectGrid" class="subject-grid"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-head">
+          <h3>② 选择练习难度</h3>
+          <p>难度有明确区分：基础直击单一考点，进阶加入语境干扰，拔尖综合压轴</p>
+        </div>
+        <div id="diffGrid" class="diff-grid"></div>
+      </div>
+
+      <div class="start-bar">
+        <div class="start-summary">
+          <span id="startSubjectName">请先选择专项</span>
+          <span class="dot">·</span>
+          <span id="startDiffName">请先选择难度</span>
+          <span class="dot">·</span>
+          <span id="startCount">共 0 题</span>
+        </div>
+        <button id="btnStart" class="btn btn-primary btn-lg" type="button" disabled>开始练习</button>
+      </div>
+    </section>
+
+    <!-- ===== 答题页 ===== -->
+    <section id="view-quiz" class="view hidden">
+      <div class="quiz-head">
+        <div class="quiz-meta">
+          <span id="quizSubjectBadge" class="chip"></span>
+          <span id="quizDiffBadge" class="chip"></span>
+          <span id="quizProgress" class="quiz-progress-text">1 / 10</span>
+        </div>
+        <div class="quiz-actions">
+          <span id="quizTimer" class="quiz-timer">00:00</span>
+          <button id="btnSubmitQuiz" class="btn btn-primary" type="button">提交答卷</button>
+        </div>
+      </div>
+      <div class="quiz-progressbar"><div id="quizProgressBar" class="quiz-progressbar-fill"></div></div>
+      <div id="quizBody" class="quiz-body"></div>
+    </section>
+
+    <!-- ===== 结果与错因分析页 ===== -->
+    <section id="view-result" class="view hidden">
+      <div id="resultBody" class="result-body"></div>
+    </section>
+
+    <!-- ===== 针对性训练页 ===== -->
+    <section id="view-training" class="view hidden">
+      <div id="trainingBody" class="training-body"></div>
+    </section>
+
+    <!-- ===== 学习报告 / 错题本 ===== -->
+    <section id="view-report" class="view hidden">
+      <div class="report-tabs">
+        <button class="report-tab active" id="tabOverview" type="button">学习报告</button>
+        <button class="report-tab" id="tabMistakes" type="button">错题本</button>
+      </div>
+      <div id="reportBody"></div>
+    </section>
+
+    <!-- ===== 关于页 ===== -->
+    <section id="view-about" class="view hidden">
+      <div class="about-card">
+        <div class="about-logo en-mark" aria-hidden="true">En</div>
+        <h2>中考英语刷题</h2>
+        <p class="about-desc">按初中英语知识点划分专项练习，结合答案与解题过程定位具体错因，并根据薄弱点安排针对性训练的个人学习工具。</p>
+        <div class="about-version" id="aboutVersion">测试版 V1.000.000</div>
+        <p class="about-note">版本说明：每日首次打开时版本号自动递增（每次在第二个小数点后随机增加 1–9；达到 1000 时向前进位）。</p>
+        <button id="btnBackHome" class="btn btn-ghost" type="button">返回首页</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== 动态确认对话框（弹出与转场动画） ===== -->
+  <div id="modalMask" class="modal-mask" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        <h3 id="modalTitle">提交确认</h3>
+      </div>
+      <p id="modalMessage" class="modal-message"></p>
+      <div class="modal-actions">
+        <button id="modalCancel" class="btn btn-ghost" type="button">取消</button>
+        <button id="modalOk" class="btn btn-primary" type="button">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p>中考英语刷题 · 离线版 · 本工具可在 Microsoft Edge 中离线运行，练习记录保存在当前浏览器中</p>
+  </footer>
+</div>
+
+<script src="questions.js"></script>
+<script src="passages.js"></script>
+<script src="app.js"></script>
+<script>
+/* 中考冲刺 · 练习记录同步钩子（英语按「组」粒度：完成一组后同步整组）
+ * 说明：app.js 的 addRecord 位于 IIFE 闭包内、无法从外部劫持，
+ *       故改为轮询英语自身记录 zk_records，检测到新完成的练习组后同步到主入口。 */
+(function () {
+  "use strict";
+  function zkczWho() {
+    try { var w = localStorage.getItem("zkcz_who"); return (w && w.trim()) ? w.trim() : "我"; } catch (e) { return "我"; }
+  }
+  function zkczPushEn(type, count, ts) {
+    if (!type || !count) return;
+    var t = ts || Date.now();
+    var entry = { who: zkczWho(), sub: "中考英语专项练习", type: type, count: count, ts: t };
+    try {
+      var K = "zkcz_oprecords";
+      var list = [];
+      var listOk = true;
+      try { var r = localStorage.getItem(K); if (r) { try { var a = JSON.parse(r); if (Array.isArray(a)) list = a; else listOk = false; } catch (e2) { try { var bb = localStorage.getItem("zkcz_oprecords_bak"); if (bb) { var b2 = JSON.parse(bb); if (Array.isArray(b2)) list = b2; else listOk = false; } else listOk = false; } catch (e3) { listOk = false; } } } } catch (e) { listOk = false; }
+      var dup = false;
+      for (var i = list.length - 1; i >= 0 && i >= list.length - 12; i--) {
+        var o = list[i];
+        if (o && o.who === entry.who && o.sub === entry.sub && o.type === entry.type && o.count === entry.count && o.ts && entry.ts && Math.abs(o.ts - entry.ts) < 3000) { dup = true; break; }
+      }
+      if (listOk && !dup) { list.push(entry); localStorage.setItem(K, JSON.stringify(list)); }
+    } catch (e) {}
+    try {
+      window.parent.postMessage({ tag: "ZKCZ_REPORT", src: "english", id: "en|" + t, type: type, count: count, ts: t }, "*");
+    } catch (e) {}
+  }
+  var lastIdx = -1;
+  /* 同步游标持久化：iframe 重新加载后不再重复补发历史记录，避免左栏数据重复递增 */
+  try { var _si = localStorage.getItem("zkcz_en_sync_idx"); if (_si !== null && _si !== "") { var _n = parseInt(_si, 10); lastIdx = isNaN(_n) ? -1 : _n; } } catch (e) {}
+  function zkczSync() {
+    try {
+      var raw = localStorage.getItem("zk_records");
+      var arr = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(arr) || !arr.length) return;
+      var now = Date.now();
+      for (var i = lastIdx + 1; i < arr.length; i++) {
+        var rec = arr[i];
+        if (!rec || !rec.total) continue;
+        /* 补发时使用记录自身的真实时间戳，使主入口去重能识别已同步过的历史，避免重复递增 */
+        var t = -1;
+        if (rec.date && rec.time) { t = new Date(rec.date + " " + rec.time).getTime(); }
+        if (isNaN(t) || t < 0) t = Date.now();
+        zkczPushEn(rec.title || "英语专项练习", rec.total, t);
+      }
+      lastIdx = arr.length - 1;
+      try { localStorage.setItem("zkcz_en_sync_idx", String(lastIdx)); } catch (e) {}
+    } catch (e) {}
+  }
+  zkczSync();
+  setInterval(zkczSync, 1500);
+})();
+</script>
+</body>
+</html>

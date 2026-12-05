@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deng-Yx Workstation · 三科专项刷题工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232F54EB'/%3E%3Ctext x='32' y='44' font-size='34' font-weight='700' text-anchor='middle' fill='%23fff' font-family='Microsoft YaHei,sans-serif'%3E冲%3C/text%3E%3C/svg%3E">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", "Noto Sans SC", sans-serif;
+    background: #F5F6F8;
+    color: #1F2329;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  input { font-family: inherit; }
+
+  .app { display: flex; height: 100vh; }
+
+  /* ===== 打开时从左栏开始的铺开动画 ===== */
+  @keyframes sideIn {
+    from { opacity: 0; transform: translateX(-42px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes unfoldX {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 0 0 0); }
+  }
+  .sidebar {
+    animation: sideIn .55s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  .main {
+    animation: unfoldX .7s .18s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sidebar, .main { animation: none; }
+  }
+
+  /* ===== 左侧栏 ===== */
+  .sidebar {
+    width: 248px;
+    flex: 0 0 248px;
+    background: #FFFFFF;
+    border-right: 1px solid #E8EAED;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 12px 14px;
+    z-index: 5;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 8px 16px;
+    border-bottom: 1px solid #F0F1F3;
+    margin-bottom: 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .brand-logo {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2F54EB 0%, #6B8CFF 100%);
+    color: #fff;
+    font-size: 21px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px rgba(47,84,235,.28);
+    transition: transform .25s ease;
+  }
+  .brand:hover .brand-logo { transform: rotate(-8deg) scale(1.08); }
+  .brand-text h1 { font-size: 15px; font-weight: 800; letter-spacing: .2px; white-space: nowrap; }
+  .brand-text p { font-size: 11px; color: #9AA0A6; margin-top: 2px; }
+
+  .nav { display: flex; flex-direction: column; gap: 4px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%;
+    padding: 11px 12px;
+    border: none; background: transparent;
+    border-radius: 8px;
+    font-size: 15px; font-weight: 700;
+    color: #1F2329;
+    text-align: left;
+    transition: background .15s ease, color .15s ease, transform .15s ease;
+  }
+  .nav-item:hover { background: #F2F3F5; transform: translateX(2px); }
+  .nav-item.active { background: #EEF2FF; color: #2F54EB; transform: translateX(2px); }
+  .nav-item .nav-ico {
+    width: 30px; height: 30px; flex: 0 0 30px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 800;
+    color: #fff;
+    transition: transform .2s ease, box-shadow .2s ease;
+  }
+  .nav-item:hover .nav-ico { transform: scale(1.12); }
+  .nav-item.active .nav-ico { box-shadow: 0 3px 8px rgba(31,41,55,.18); }
+  .nav-item .nav-ico.math { background: linear-gradient(135deg,#2563EB,#60A5FA); }
+  .nav-item .nav-ico.chinese { background: linear-gradient(135deg,#D97706,#FBBF24); }
+  .nav-item .nav-ico.english { background: linear-gradient(135deg,#059669,#34D399); }
+  .nav-item .nav-ico.physics { background: linear-gradient(135deg,#1F4580,#3E7CA8); }
+
+  /* ===== 操作记录 ===== */
+  .records {
+    flex: 1;
+    display: flex; flex-direction: column;
+    margin-top: 16px;
+    border-top: 1px solid #F0F1F3;
+    padding-top: 14px;
+    min-height: 0;
+  }
+  .records-head {
+    font-size: 13px; font-weight: 700;
+    color: #1F2329;
+    padding: 0 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .records-head svg { color: #9AA0A6; }
+  .rec-export-btn {
+    margin-left: auto;
+    border: 1px solid #E3E5E8;
+    background: #FBFBFC;
+    color: #4B5563;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    cursor: pointer;
+    line-height: 1.4;
+    transition: all .15s ease;
+  }
+  .rec-export-btn:hover { background: #F1F2F4; color: #1F2329; }
+  .rec-export-btn + .rec-export-btn { margin-left: 0; }
+  /* 备份提醒：只在距上次导出过久（或从未导出）时出现，平时不占位 */
+  .rec-hint {
+    margin: 8px 8px 0;
+    padding: 6px 10px;
+    background: #FFF7E6;
+    border: 1px solid #FFE0A3;
+    border-radius: 8px;
+    color: #AD6800;
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+  .rec-hint[hidden] { display: none; }
+  .rec-hint b { font-weight: 700; }
+  .records-who {
+    display: flex; align-items: center; gap: 8px;
+    margin: 10px 8px 8px;
+    padding: 6px 10px;
+    background: #F7F8FA;
+    border-radius: 8px;
+  }
+  .records-who span { font-size: 12px; color: #6B7280; flex: 0 0 auto; }
+  .records-who input {
+    flex: 1;
+    border: none; background: transparent;
+    font-size: 13px; font-weight: 600; color: #1F2329;
+    outline: none;
+  }
+  .records-who input:focus { color: #2F54EB; }
+  .record-list {
+    flex: 1; overflow-y: auto;
+    list-style: none;
+    padding: 0 4px;
+    min-height: 0;
+  }
+  .record-list::-webkit-scrollbar { width: 6px; }
+  .record-list::-webkit-scrollbar-thumb { background: #E0E2E6; border-radius: 3px; }
+  .rec-item {
+    display: flex; flex-direction: column; gap: 3px;
+    padding: 9px 8px;
+    border-bottom: 1px solid #F3F4F6;
+  }
+  .rec-line { font-size: 12.5px; line-height: 1.5; color: #3D4248; }
+  .rec-line b { font-weight: 700; color: #1F2329; }
+  .rec-line .sub { color: #2F54EB; font-weight: 700; }
+  .rec-line .type { color: #B45309; font-weight: 700; }
+  .rec-line .cnt { color: #059669; font-weight: 700; }
+  .rec-time { font-size: 11px; color: #B0B4BA; }
+  .rec-empty { font-size: 12px; color: #B0B4BA; padding: 10px 8px; line-height: 1.6; }
+
+  /* ===== 右侧主区 ===== */
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .main-top {
+    height: 52px; flex: 0 0 52px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E8EAED;
+    display: flex; align-items: center; justify-content: flex-end;
+    padding: 0 16px;
+    position: relative;
+    z-index: 6;
+  }
+  .top-right { position: relative; }
+
+  .nut-btn {
+    width: 38px; height: 38px;
+    border: 1px solid #E3E5E8;
+    background: #FBFBFC;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #4B5563;
+    transition: all .15s ease;
+  }
+  .nut-btn:hover { border-color: #C7CBD1; background: #F1F2F4; color: #1F2329; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+  .nut-btn:active { transform: scale(.9); }
+  .nut-btn svg { pointer-events: none; }
+
+  .settings-menu {
+    position: absolute; right: 0; top: 46px;
+    width: 150px;
+    background: #FFFFFF;
+    border: 1px solid #E8EAED;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(31,35,41,.12);
+    padding: 6px;
+    z-index: 20;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(.9) translateY(-6px);
+    transform-origin: top right;
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease, visibility .18s;
+  }
+  .settings-menu.open {
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1) translateY(0);
+    pointer-events: auto;
+  }
+  .rec-item.rec-new { animation: recIn .3s ease; }
+  @keyframes recIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes cardPop {
+    from { opacity: 0; transform: scale(.92) translateY(14px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .menu-item {
+    position: relative;
+    display: flex; align-items: center; gap: 9px;
+    width: 100%;
+    padding: 9px 10px;
+    border: none; background: transparent;
+    border-radius: 7px;
+    font-size: 13.5px; font-weight: 600; color: #1F2329;
+    text-align: left;
+  }
+  .menu-item:hover { background: #F2F3F5; }
+  .menu-item svg { color: #6B7280; }
+  .check-dot {
+    position: absolute; right: 9px; top: 50%; margin-top: -4.5px;
+    width: 9px; height: 9px;
+    background: #ef4444; border-radius: 50%;
+    border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  }
+
+  .stage { flex: 1; min-height: 0; position: relative; }
+  .view { position: absolute; inset: 0; display: none; }
+  .view.active { display: block; animation: viewIn .24s ease; }
+  @keyframes viewIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  #view-home { background: #F7F9FE; }
+  #techCanvas { width: 100%; height: 100%; display: block; }
+
+  #view-app { background: #F5F6F8; }
+  .app-frame { width: 100%; height: 100%; border: none; background: #fff; }
+
+  /* ===== 关于页 ===== */
+  #view-about {
+    background: #F5F6F8;
+    display: none;
+    align-items: center; justify-content: center;
+    overflow: auto;
+  }
+  #view-about.active { display: flex; }
+  .about-card {
+    width: min(520px, 88%);
+    background: #FFFFFF;
+    animation: cardPop .3s cubic-bezier(.34, 1.56, .64, 1);
+    border: 1px solid #E8EAED;
+    border-radius: 16px;
+    padding: 40px 44px 36px;
+    text-align: center;
+    box-shadow: 0 10px 34px rgba(31,35,41,.08);
+  }
+  .about-symbol {
+    width: 64px; height: 64px;
+    margin: 0 auto 18px;
+    border-radius: 50%;
+    background: #EEF2FF;
+    color: #2F54EB;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .about-card h2 { font-size: 20px; font-weight: 800; margin-bottom: 10px; }
+  .about-desc { font-size: 13.5px; color: #6B7280; line-height: 1.8; margin-bottom: 24px; }
+  .about-version {
+    font-size: 15px;
+    color: #9AA0A6;              /* 灰色 */
+    font-weight: 400;            /* 非高亮 */
+    letter-spacing: .5px;
+    padding: 12px;
+    background: #F7F8FA;
+    border-radius: 10px;
+    margin-bottom: 12px;
+  }
+  .about-note { font-size: 12px; color: #B0B4BA; line-height: 1.7; margin-bottom: 26px; }
+  .about-actions { display: flex; gap: 10px; justify-content: center; }
+  /* ===== 更新日志 ===== */
+  #view-changelog.active {
+    display: flex; align-items: center; justify-content: center;
+    overflow: auto;
+  }
+  .changelog-card {
+    width: min(560px, 88%);
+    background: #FFFFFF;
+    animation: cardPop .3s cubic-bezier(.34, 1.56, .64, 1);
+    border: 1px solid #E8EAED;
+    border-radius: 16px;
+    padding: 30px 36px 26px;
+    box-shadow: 0 10px 34px rgba(31,35,41,.08);
+    max-height: 88%;
+    display: flex;
+    flex-direction: column;
+  }
+  .changelog-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .changelog-head .about-symbol { width: 44px; height: 44px; margin: 0; flex: 0 0 auto; }
+  .changelog-head h2 { font-size: 19px; font-weight: 800; color: #1F2329; margin: 0; }
+  .changelog-sub { font-size: 12px; color: #9AA0A6; margin: 4px 0 14px; }
+  .changelog-sub b { color: #2F54EB; font-weight: 700; }
+  .changelog-list { list-style: none; padding: 0; margin: 0; overflow: auto; flex: 1 1 auto; min-height: 0; }
+  .changelog-item {
+    padding: 13px 15px;
+    border: 1px solid #EEF0F3;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    background: #FBFCFD;
+  }
+  .changelog-item .cl-ver { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+  .changelog-item .cl-title { font-size: 13.5px; font-weight: 700; color: #1F2329; }
+  .changelog-item .cl-date { font-size: 11px; color: #9AA0A6; }
+  .changelog-item ul { margin: 0; padding-left: 18px; }
+  .changelog-item li { font-size: 12.5px; color: #4B5563; line-height: 1.7; margin: 3px 0; }
+  .changelog-item .cl-tag {
+    display: inline-block; font-size: 10.5px; font-weight: 700;
+    padding: 1px 7px; border-radius: 5px; margin-right: 6px; vertical-align: 1px;
+  }
+  .cl-tag.new { background: #E6F7EE; color: #12A150; }
+  .cl-tag.fix { background: #FFF2E8; color: #D46B08; }
+  .cl-tag.opt { background: #EEF2FF; color: #2F54EB; }
+  .btn {
+    padding: 9px 22px;
+    border-radius: 8px;
+    font-size: 13.5px; font-weight: 600;
+    border: 1px solid transparent;
+  }
+  .btn-primary { background: #2F54EB; color: #fff; }
+  .btn-primary:hover { background: #2748D8; }
+  .btn-ghost { background: #fff; color: #1F2329; border-color: #E3E5E8; }
+  .btn-ghost:hover { background: #F2F3F5; }
+
+  /* ===== 新版本提示与更新流程 ===== */
+  .nut-btn { position: relative; }
+  .update-dot {
+    position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px;
+    background: #ef4444; border-radius: 50%; border: 2px solid #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,.3); z-index: 2;
+  }
+  .zkm-mask {
+    position: fixed; inset: 0; background: rgba(15,23,42,.55);
+    z-index: 9990; display: flex; align-items: center; justify-content: center;
+  }
+  .zkm-mask[hidden] { display: none; }
+  .zkm-dialog {
+    background: #fff; border-radius: 16px; padding: 26px 28px;
+    width: 340px; max-width: 90%; text-align: center;
+    box-shadow: 0 18px 50px rgba(0,0,0,.28);
+    animation: zkmPop .28s ease-out;
+  }
+  @keyframes zkmPop { from { transform: scale(.86); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .zkm-dialog h3 { margin: 0 0 12px; font-size: 18px; font-weight: 700; color: #0f172a; }
+  .zkm-dialog p { margin: 0 0 20px; font-size: 14px; color: #64748b; line-height: 1.7; }
+  .zkm-btns { display: flex; gap: 12px; justify-content: center; }
+  .zkm-btn { flex: 1; border: none; border-radius: 10px; padding: 10px 0; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .zkm-btn.no { background: #f1f5f9; color: #475569; }
+  .zkm-btn.yes { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; }
+  .zkm-progress { padding: 30px 28px 26px; }
+  .zkm-progress-track { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .zkm-progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #4f46e5, #7c3aed); border-radius: 999px; transition: width .1s linear; }
+  .zkm-progress-text { margin-top: 14px; font-size: 16px; font-weight: 800; color: #4f46e5; }
+  .zkm-progress-tip { margin-top: 8px; font-size: 13px; color: #94a3b8; }
+
+  /* ===== 学习记录（三科累计统计） ===== */
+  .learn-records {
+    margin: 0 0 12px;
+    padding: 11px 10px 10px;
+    background: #F7F8FA;
+    border: 1px solid #EFF1F4;
+    border-radius: 10px;
+  }
+  .learn-records-head {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 700; color: #1F2329;
+    padding: 0 2px 9px;
+  }
+  .learn-records-head svg { color: #9AA0A6; }
+  .learn-grid { display: flex; gap: 6px; }
+  .learn-cell {
+    flex: 1;
+    background: #FFFFFF;
+    border: 1px solid #EEF0F3;
+    border-radius: 9px;
+    padding: 8px 3px 7px;
+    text-align: center;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .learn-cell:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(31,41,55,.08); }
+  .learn-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 6px;
+    color: #fff; font-weight: 800; font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .learn-cell.math .learn-ico { background: linear-gradient(135deg, #2563EB, #60A5FA); }
+  .learn-cell.chinese .learn-ico { background: linear-gradient(135deg, #D97706, #FBBF24); }
+  .learn-cell.english .learn-ico { background: linear-gradient(135deg, #059669, #34D399); }
+  .learn-cell.physics .learn-ico { background: linear-gradient(135deg, #1F4580, #3E7CA8); }
+  .learn-cell b { display: block; font-size: 16px; font-weight: 800; color: #1F2329; line-height: 1.15; }
+  .learn-cell i { display: block; font-style: normal; font-size: 11px; color: #9AA0A6; margin-top: 2px; }
+  .learn-total {
+    margin-top: 9px; padding: 0 2px;
+    font-size: 12px; color: #6B7280;
+    text-align: right;
+  }
+  .learn-total b { color: #2F54EB; font-weight: 800; }
+  /* 本次更新的内容卡片：未确认更新前不展示（保持上一版本界面），确认更新后展示最新更新内容 */
+  .update-card {
+    margin: 0 2px 10px; padding: 8px 10px;
+    background: #EFF4FF; border: 1px solid #D6E4FF; border-radius: 8px;
+    font-size: 11px; color: #334155; line-height: 1.5;
+  }
+  .uc-head { display: flex; align-items: baseline; gap: 6px; margin-bottom: 5px; }
+  .uc-head b { font-size: 12px; color: #2F54EB; font-weight: 800; }
+  .uc-head i { font-style: normal; font-size: 11px; color: #6B7280; font-weight: 700; }
+  .uc-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 3px; }
+  .uc-list li { padding-left: 11px; position: relative; color: #475569; }
+  .uc-list li::before { content: "·"; position: absolute; left: 2px; color: #2F54EB; font-weight: 800; }
+  body.zk-old .update-card { display: none; }
+
+  /* ===== 手机端适配 ===== */
+  @media (max-width: 768px) {
+    .sidebar { width: 76px; flex: 0 0 76px; padding: 10px 6px; }
+    .brand { justify-content: center; padding: 2px 0 12px; gap: 0; }
+    .brand-text { display: none; }
+    .brand-logo { width: 40px; height: 40px; font-size: 20px; }
+    .nav { gap: 6px; }
+    .nav-item { justify-content: center; padding: 10px 4px; gap: 0; }
+    .nav-item > span:last-child { display: none; }
+    .nav-item.active { transform: none; }
+    .nav-ico { width: 34px; height: 34px; flex: 0 0 34px; }
+    .learn-records, .records { display: none; }
+    .main-top { height: 48px; flex: 0 0 48px; padding: 0 10px; }
+    .nut-btn { width: 34px; height: 34px; }
+    .about-card { padding: 28px 20px 26px; }
+    .changelog-card { max-height: 92%; }
+    #view-about { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== 左侧栏 ===== -->
+  <aside class="sidebar">
+    <div class="brand" id="brandHome" title="返回首页">
+      <div class="brand-logo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.8" y="4.4" width="18.4" height="11.6" rx="1.8"></rect><path d="M12 16v3.2"></path><path d="M8.2 19.6h7.6"></path></svg></div>
+      <div class="brand-text">
+        <h1>Deng-Yx Workstation</h1>
+        <p>三科专项刷题工作台</p>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item" data-sub="math" type="button">
+        <span class="nav-ico math"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5 L19.5 17.5 H4.5 Z"></path><circle cx="12" cy="14" r="2.4"></circle></svg></span>
+        <span>中考数学专项练习</span>
+      </button>
+      <button class="nav-item" data-sub="chinese" type="button">
+        <span class="nav-ico chinese"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5 C10 5 7.5 4.5 4.5 4.5 V18 C7.5 18 10 18.5 12 20 C14 18.5 16.5 18 19.5 18 V4.5 C16.5 4.5 14 5 12 6.5 Z"></path><path d="M12 6.5 V20"></path></svg></span>
+        <span>中考语文专项练习</span>
+      </button>
+      <button class="nav-item" data-sub="english" type="button">
+        <span class="nav-ico english"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="11.5" rx="3"></rect><path d="M9 16.5 V19 L12.5 16.5 Z"></path><path d="M10 13.2 L12 8.4 L14 13.2 M10.7 11.5 H13.3"></path></svg></span>
+        <span>中考英语专项练习</span>
+      </button>
+      <button class="nav-item" data-sub="physics" type="button">
+        <span class="nav-ico physics"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.2"></circle><ellipse cx="12" cy="12" rx="9" ry="3.6"></ellipse><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"></ellipse><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"></ellipse></svg></span>
+        <span>中考物理专项练习</span>
+      </button>
+    </nav>
+
+    <div class="learn-records" id="learnRecords">
+      <div class="learn-records-head">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 3v18h18"></path>
+          <path d="M7 14l4-4 3 3 5-6"></path>
+        </svg>
+        学习记录
+      </div>
+      <div class="learn-grid">
+        <div class="learn-cell math"><span class="learn-ico">数</span><b id="cntMath">0</b><i>数学</i></div>
+        <div class="learn-cell chinese"><span class="learn-ico">语</span><b id="cntChinese">0</b><i>语文</i></div>
+        <div class="learn-cell english"><span class="learn-ico">英</span><b id="cntEnglish">0</b><i>英语</i></div>
+        <div class="learn-cell physics"><span class="learn-ico">物</span><b id="cntPhysics">0</b><i>物理</i></div>
+      </div>
+      <div class="learn-total">累计 <b id="cntTotal">0</b> 道题</div>
+    </div>
+
+    <div class="records">
+      <div class="records-head">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <path d="M14 2v6h6"></path>
+          <path d="M8 13h8M8 17h5"></path>
+        </svg>
+        操作记录
+        <button type="button" class="rec-export-btn" id="btnExport">导出记录</button>
+        <button type="button" class="rec-export-btn" id="btnImport">导入记录</button>
+        <button type="button" class="rec-export-btn" id="btnSync">同步备份</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+      <div class="rec-hint" id="recHint" hidden></div>
+      <div class="update-card" id="updateCard"></div>
+      <div class="records-who">
+        <span>谁</span>
+        <input id="whoName" type="text" maxlength="12" placeholder="我" autocomplete="off">
+      </div>
+      <ul class="record-list" id="recordList"></ul>
+    </div>
+  </aside>
+
+  <!-- ===== 右侧主区 ===== -->
+  <main class="main">
+    <header class="main-top">
+      <div class="top-right">
+        <button id="btnSettings" class="nut-btn" type="button" title="设置" aria-label="设置">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span id="updateDot" class="update-dot" hidden></span>
+        </button>
+        <div id="settingsMenu" class="settings-menu">
+          <button class="menu-item" id="menuCheckUpdate" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <path d="M21 3v6h-6"></path>
+            </svg>
+            <span>检查更新</span>
+            <span id="checkDot" class="check-dot" hidden></span>
+          </button>
+          <button class="menu-item" id="menuAbout" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>关于</span>
+          </button>
+          <button class="menu-item" id="menuChangelog" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 6h13M8 12h13M8 18h13"></path>
+              <path d="M3 6h.01M3 12h.01M3 18h.01"></path>
+            </svg>
+            <span>更新日志</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="stage">
+      <!-- 首页：5 秒科技感动图 -->
+      <section id="view-home" class="view active">
+        <canvas id="techCanvas"></canvas>
+      </section>
+
+      <!-- 各科练习应用 -->
+      <section id="view-app" class="view">
+        <iframe class="app-frame" id="frameMath" data-src="math.html" title="中考数学专项练习"></iframe>
+        <iframe class="app-frame" id="frameChinese" data-src="chinese.html" title="中考语文专项练习" hidden></iframe>
+        <iframe class="app-frame" id="frameEnglish" data-src="index1.html" title="中考英语专项练习" hidden></iframe>
+        <iframe class="app-frame" id="framePhysics" data-src="physics.html" title="中考物理专项练习" hidden></iframe>
+      </section>
+
+      <!-- 关于页 -->
+      <section id="view-about" class="view">
+        <div class="about-card">
+          <div class="about-symbol">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+          </div>
+          <h2>关于 中考冲刺</h2>
+          <p class="about-desc">中考冲刺 · 三科专项刷题工作台，整合中考数学、中考语文、中考英语三套专项练习工具。每科按知识点专项练习，逐题定位错因并安排针对性训练，练习记录保存在当前浏览器中。</p>
+          <div class="about-version" id="aboutVersion">build40 · 迭代40</div>
+          <p class="about-note">版本说明：每推出一个新版本，设置菜单的「检查更新」会出现红点，点击后按升级流程确认更新，版本号自动在第二个小数点后随机增加 1–9；达到 1000 时向前进位。每日首次打开时也会递增一次，其余时间保持不变。</p>
+          <div class="about-actions">
+            <button id="btnBackHome" class="btn btn-ghost" type="button">返回首页</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 更新日志页 -->
+      <section id="view-changelog" class="view">
+        <div class="changelog-card">
+          <div class="changelog-head">
+            <div class="about-symbol">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 6h13M8 12h13M8 18h13"></path>
+                <path d="M3 6h.01M3 12h.01M3 18h.01"></path>
+              </svg>
+            </div>
+            <h2>更新日志</h2>
+          </div>
+          <p class="changelog-sub">每次更新对应的版本说明 · 当前版本：<b id="clCurVer">build40 · 迭代40</b></p>
+          <ul class="changelog-list" id="changelogList"></ul>
+          <div class="about-actions" style="margin-top:14px;">
+            <button id="btnBackHome2" class="btn btn-ghost" type="button">返回首页</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- 更新确认对话框 -->
+<div id="updateModal" class="zkm-mask" hidden>
+  <div class="zkm-dialog">
+    <h3>发现新版本，是否更新？</h3>
+    <p>检测到新的版本文件，更新后将展示最新界面。</p>
+    <div class="zkm-btns">
+      <button class="zkm-btn no" id="updateNo" type="button">否</button>
+      <button class="zkm-btn yes" id="updateYes" type="button">是</button>
+    </div>
+  </div>
+</div>
+<!-- 更新进度条（不可关闭） -->
+<div id="progressOverlay" class="zkm-mask" hidden>
+  <div class="zkm-dialog zkm-progress">
+    <h3>正在更新</h3>
+    <div class="zkm-progress-wrap">
+      <div class="zkm-progress-track"><div class="zkm-progress-bar" id="progressBar"></div></div>
+      <div class="zkm-progress-text" id="progressText">0%</div>
+      <div class="zkm-progress-tip" id="progressTip">正在下载并安装更新…</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= 工具 ================= */
+  function $(id) { return document.getElementById(id); }
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function loadJSON(key, def) {
+    try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : def; } catch (e) { return def; }
+  }
+  function saveJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* 忽略 */ }
+  }
+
+  /* ================= 版本号：由构建常量统一确定，所有浏览器/账户显示完全一致 ================= */
+  var K_VER = "zkcz_version_v1";
+  /* 版本号改为「构建号 + 迭代次数」：build 每次发布 +1，迭代次数与构建号同步推进。
+   * 与旧的三段数字版号（1.000.150）相比，用户一眼就能看出这是第几次迭代 */
+  function versionStr() { return "build" + ZK_BUILD + " · 迭代" + ZK_ITER; }
+  /* 构建号：每推出版本更新时 +1，新文件首次打开即递增一次版本号 */
+  var ZK_BUILD = 40;
+  var ZK_ITER = 40;
+  /* 本次推出的真实时间（部署时刻写入；更新日志与本地版本记录均以此为准） */
+  var ZK_PUSH_AT = "2026-12-05 18:30";
+  function loadVersion() {
+    /* 纯读取：返回当前已生效的版本号（无副作用） */
+    var v = loadJSON(K_VER, null);
+    return (v && v.str) ? v.str : versionStr();
+  }
+  function pushAt() {
+    /* 当前已生效版本的推出时间（先同步数据后写入，与更新日志时间一致） */
+    var v = loadJSON(K_VER, null);
+    return (v && v.pushAt) || ZK_PUSH_AT;
+  }
+  /* 页面启动时执行版本状态机：
+   * - 首次使用：生成初始版本号并登记
+   * - 检测到新版本文件且用户未确认：保持上一版本界面（不递增、不应用），仅亮红点
+   * - 检测到新版本且用户已确认（重启后）：应用新版本并随机递增 1–9
+   * - 无新版本：每日首次打开随机递增 1–9，其余时间不变 */
+  function initVersion() {
+    var v = loadJSON(K_VER, null);
+    var t = today();
+    var target = versionStr();
+    if (!v) {
+      /* 首次使用（新开浏览器/新环境）：直接以构建常量为准，与其他浏览器保持一致 */
+      v = { str: target, date: t, pushAt: ZK_PUSH_AT, build: ZK_BUILD, pending: 0 };
+    } else {
+      /* 版本号以构建常量为唯一来源：本地记录一律对齐成同一个字符串，
+       * 修复不同浏览器/不同账户各自随机递增、显示版本号各不相同的问题 */
+      v.str = target;
+      v.date = t;
+      if ((v.build || 0) !== ZK_BUILD) {
+        /* 构建号与当前版本不一致（含版本号回退）时直接对齐，版本号仍由常量决定 */
+        v.build = ZK_BUILD;
+        v.pushAt = ZK_PUSH_AT;
+        v.pending = 0;
+      }
+      /* pending 为空时保持上一版本界面、仅亮红点，等待用户走「检查更新」流程 */
+    }
+    saveJSON(K_VER, v);
+    return v;
+  }
+  /* 是否存在未确认的新版本（红点提示条件） */
+  function hasPendingUpdate() {
+    var v = loadJSON(K_VER, null);
+    return !!(v && (v.build || 0) < ZK_BUILD && !v.pending);
+  }
+  function refreshUpdateDot() {
+    /* 红点标记在设置菜单的「检查更新」项上（发布新版本时显示） */
+    var d = $("checkDot");
+    if (d) d.hidden = !hasPendingUpdate();
+    applyVersionUI();
+  }
+
+  /* ================= 学习记录统计（三科累计题数） ================= */
+  function renderLearnStats() {
+    var list = loadJSON(K_REC, []);
+    var stat = { math: 0, chinese: 0, english: 0, physics: 0 };
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      var n = parseInt(r.count, 10) || 0;
+      var sub = String(r.sub || "");
+      if (sub.indexOf("数学") >= 0) stat.math += n;
+      else if (sub.indexOf("语文") >= 0) stat.chinese += n;
+      else if (sub.indexOf("物理") >= 0) stat.physics += n;
+      else stat.english += n;
+    }
+    $("cntMath").textContent = stat.math;
+    $("cntChinese").textContent = stat.chinese;
+    $("cntEnglish").textContent = stat.english;
+    if ($("cntPhysics")) $("cntPhysics").textContent = stat.physics;
+    $("cntTotal").textContent = stat.math + stat.chinese + stat.english + stat.physics;
+  }
+  /* 界面版本化：未确认更新前渲染上一版本界面（隐藏学习记录），确认更新后展示新界面 */
+  function applyVersionUI() {
+    var old = hasPendingUpdate();
+    document.body.classList.toggle("zk-old", old);
+    renderUpdateCard();
+  }
+  /* 左栏「本次更新」卡片：更新后展示最新版本号与本次更新的修复/新增内容（未确认更新前隐藏） */
+  function renderUpdateCard() {
+    var el = $("updateCard");
+    if (!el) return;
+    if (hasPendingUpdate()) { el.hidden = true; el.innerHTML = ""; return; }
+    var v = loadJSON(K_VER, null);
+    var ver = (v && v.str) ? v.str : "";
+    var top = CHANGELOGS && CHANGELOGS[0] ? CHANGELOGS[0] : null;
+    if (!top) { el.hidden = true; el.innerHTML = ""; return; }
+    var html = '<div class="uc-head"><b>' + esc(ver) + "</b><i>" + esc(top.t) + "</i></div><ul class='uc-list'>";
+    (top.items || []).forEach(function (it) { html += "<li>" + esc(it) + "</li>"; });
+    html += "</ul>";
+    el.innerHTML = html;
+    el.hidden = false;
+  }
+
+  /* ================= 视图切换 ================= */
+  var VIEWS = ["view-home", "view-app", "view-about", "view-changelog"];
+  var SUB_META = {
+    math:    { name: "中考数学专项练习", frame: "frameMath" },
+    chinese: { name: "中考语文专项练习", frame: "frameChinese" },
+    english: { name: "中考英语专项练习", frame: "frameEnglish" },
+    physics: { name: "中考物理专项练习", frame: "framePhysics" },
+  };
+  var loaded = {};
+  function showView(id) {
+    VIEWS.forEach(function (v) {
+      var el = $(v);
+      if (el) el.classList.toggle("active", v === id);
+    });
+    if (id !== "view-home") { pauseCanvas(true); }
+    else { resize(); pauseCanvas(false); }
+  }
+  function goHome() {
+    showView("view-home");
+    document.querySelectorAll(".nav-item").forEach(function (b) { b.classList.remove("active"); });
+  }
+  /* 页面加载后立即预加载三个学科应用（后台加载不阻塞首页渲染），
+   * 点击板块时秒级切换，无需再等待应用加载（原首次点击才加载，数学页约 10 秒延迟） */
+  function preloadFrames() {
+    Object.keys(SUB_META).forEach(function (k) {
+      if (loaded[k]) return;
+      var f = $(SUB_META[k].frame);
+      f.setAttribute("src", f.getAttribute("data-src"));
+      loaded[k] = true;
+    });
+  }
+  function openSubject(sub) {
+    var meta = SUB_META[sub];
+    if (!meta) return;
+    Object.keys(SUB_META).forEach(function (k) {
+      $(SUB_META[k].frame).hidden = (k !== sub);
+    });
+    document.querySelectorAll(".nav-item").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-sub") === sub);
+    });
+    showView("view-app");
+  }
+
+  document.querySelectorAll(".nav-item").forEach(function (btn) {
+    btn.addEventListener("click", function () { openSubject(btn.getAttribute("data-sub")); });
+  });
+  $("brandHome").addEventListener("click", goHome);
+  $("btnBackHome").addEventListener("click", goHome);
+
+  /* ================= 设置（螺母按钮）与关于 ================= */
+  var menu = $("settingsMenu");
+  $("btnSettings").addEventListener("click", function (e) {
+    e.stopPropagation();
+    /* 点击设置按钮始终打开菜单；升级入口移至「检查更新」（有新版本时该项显示红点） */
+    menu.classList.toggle("open");
+  });
+  $("menuCheckUpdate").addEventListener("click", function () {
+    menu.classList.remove("open");
+    if (hasPendingUpdate()) {
+      $("updateModal").hidden = false;
+    } else {
+      alert("已是最新版本（" + loadVersion() + "）。");
+    }
+  });
+  $("menuAbout").addEventListener("click", function () {
+    menu.classList.remove("open");
+    $("aboutVersion").textContent = loadVersion() + " · 推出 " + pushAt();
+    showView("view-about");
+  });
+  $("menuChangelog").addEventListener("click", function () {
+    menu.classList.remove("open");
+    renderChangelog();
+    showView("view-changelog");
+  });
+  $("btnBackHome2").addEventListener("click", goHome);
+
+  /* ================= 更新日志 ================= */
+  var CHANGELOGS = [
+  { b: 40, d: "", t: "做题记录写入本地文件 · 文件夹根目录新增「做题记录.txt」", tags: ["new"], items: ["新增「启动工作台.bat」与 server.js：双击 bat 启动后，工作台跑在 http://127.0.0.1:5178，做题记录会自动写进本文件夹根目录的「做题记录.txt」，浏览器数据被清也不会被一起删掉", "txt 里是逐条记录（时间、谁做的、科目、专项与难度、错因、题量），末尾带合计与按学科统计；同时存一份「做题记录_备份.json」用于自动补回", "打开页面时如果浏览器里的记录比文件里的少，会自动从文件补回并提示补回几条；直接用 file:// 双击 index.html 仍然能用，只是不写文件", "本地服务会让四科页面同源，语文页的练习档案也能正常保存了；记录服务只在 127.0.0.1 本机监听，不对外网开放", "其余未动：四科题库、错因诊断与训练规则、学习记录与统计、导入导出与同步备份、左栏样式与图标都保持原样"] },
+  { b: 39, d: "", t: "修复语文页打开空白 · 内嵌页改本地路径并补存储兜底", tags: ["fix"], items: ["语文页原先指向一个已经失效的线上地址（现在返回 404），所以第一下点进去就是白的；现改为读取本地的 chinese.html，与数学、物理两页一致", "更深一层的原因是：本地双击打开（file://）时，浏览器把内嵌的语文页当成独立来源，页面一读本地存储就抛错，整个界面停在那里；现在加了一层存储兜底，读不到存储时改用内存顶上，页面照常渲染、做题与判分都正常", "英语页也一起从失效的线上地址改回本地 index1.html，两科题库本来就随工程一起分发，断网也能做", "兜底只在浏览器禁止本地存储时启用；线上部署走同源，记录照旧持久保存。本地双击模式下语文页的练习档案只保留在本次打开期间，答题数仍由主页统计汇总", "其余未动：四科题库、错因诊断与训练规则、学习记录与统计、导入导出与备份、左栏样式与图标都保持原样"] },
+    { b: 38, d: "", t: "数学题库重构 · 四档难度真正分层", tags: ["improve"], items: ["原来的数学是三档题混着抽，难度只体现在题量上；现在 8 个专项 × 4 档难度重新出题，每档的题目结构本身不同：基础是一步套定义或公式（整数、口算能算完），进阶要两步推理（先求中间量或先化简再代入），综合是跨知识点的实际情境（要自己列式），压轴含参数与分类讨论（解完还要检验取舍）","8 个专项：实数与运算、整式与因式分解、方程与不等式、函数与图象、三角形与全等、四边形与圆、相似与锐角三角函数、统计与概率；每个专项每档难度各 32 道，共 1024 道，题干不重复","每题 4 个选项，错误项按真实错法设计：符号没去干净、公式记反、分类讨论不全、范围和单位没检验、图象看错斜率或截距，点错会直接说清错在第几步","数学入口改为工作站内的页面（math.html），不再跳外部地址，离线版也能直接打开；数学答题数仍计入左栏学习记录第一格","其余未动：语文、英语、物理的题库与入口、错因训练规则、记录导入导出与同步备份都保持原样"] },
+    { b: 37, d: "", t: "移除游戏模块 · 版本号回退到与现有功能一致", tags: ["remove"], items: ["左栏的「游戏」入口与「新西兰公路驾驶模拟」整个模块一起移除：侧栏现在只有数学、语文、英语、物理四个入口，页面不再加载游戏页，工程与离线版里的游戏文件夹也已删除","历史上专属于游戏的更新日志（从新增游戏入口一直到草地抖动、镜头升高、教堂那些）全部删除，剩下的日志按时间顺序重新编号；版本号随之从 build67 回退到 build38，迭代号同步为 38，关于页、更新日志页与检查更新处显示一致","原先夹在游戏日志里的两条非游戏改动单独留下并改写：一条是更新进度条改为每 0.1 秒 +1%，一条是版本号改为构建号 + 迭代次数，内容与现在保持一致","其余描述里带「游戏」字样的地方（学习记录、备份提醒、物理题库说明）改成与现状一致的措辞；做题记录、导入导出与同步备份、各科题库与训练规则都不受影响"] },
+    { b: 36, d: "", t: "物理题库扩到 16000 道 · 每个专项每档难度各 500 题", tags: ["improve"], items: ["题量按「8 个专项 × 4 档难度 × 500 道」补齐，共 16000 道：原来每池只有 3 道手写题，现在每池 500 道，原先那 96 道手写题作为种子保留在池子最前面，优先被抽到", "题目不是复制粘贴凑数：采用「模板 + 参数化」出题，每个专项 8～10 个考点模板，质量、长度、电压、电阻、功率、角度这些条件全部由代码按难度取区间随机生成，正确答案与解题过程由同一套公式算出来，所以题干不重复、答案一定自洽；同一池每次打开题序固定，历史记录对得上号", "每道题仍带 4 个选项，3 个错误选项各自对应一种真实错法（单位没换算、公式写反、漏掉安全条件、把串联当并联等），错因说明都是具体的一句话，点错了会直接告诉你错在哪一步，不会给「电学都不会」这种笼统结论", "每天练习的量不变：每轮从 500 道池里抽 10 道，优先抽没做过的（做过多少记在本地，最多记 4000 道），抽完才开始回抽旧题；首页「题库题目」显示 16000，每个专项卡显示 2000", "其余未动：数学/语文/英语三科题库与入口、左栏布局与图标、学习记录四格统计、操作记录导入导出与同步备份、物理页原有的错因档案与训练规则全部保持原样"] },
+    { b: 35, d: "", t: "新增中考物理专项刷题工具（左栏物理按钮）", tags: ["new"], items: ["左栏在「中考英语专项练习」右侧新增「中考物理专项练习」按钮（原子轨道图标），学习记录从三格变四格，多出一格「物理」，物理答题数会计入累计", "物理模块按知识点分 8 个专项：电路基础、欧姆定律与电功率、家庭电路与安全用电、力与运动、压强与浮力、功与简单机械、热与内能、声与光；每个专项 4 档难度（基础/进阶/综合/压轴），共 96 道题（每档 3 道），每题 4 个选项", "提交答卷后公布全部答案：逐题给出你的选项、正确答案、完整解题过程和错因定位。错因由你选的那个错误选项决定，具体到「把电流表并联在用电器两端，等于用导线把用电器短路」这种程度，不会出现「这一科都不会」这类笼统结论", "训练不套同一个流程：主要错因不同，阶段和顺序就不同 —— 漏条件走变式→同类→基础，概念混淆走对比→基础→变式，漏了安全限制先进带安全条件的题，算错走同类→基础→变式；同一知识点历史累计错 2 次以上会强制先补一节基础题", "每次错题的错因、知识点、时间进「错因档案」，训练各阶段结果进「训练记录」，学习报告给出知识点掌握（已掌握/训练中）与错因分布", "其余未动：数学/语文/英语三个入口与其题库、原有操作记录的导入导出与同步备份、左栏既有样式都保持原样；物理页走相对路径 physics.html，离线版同样能直接打开"] },
+    { b: 34, d: "", t: "中间大标题与浏览器标签页也统一改名", tags: ["new"], items: ["首页正中央圆环里的「中考冲刺」改为「Deng-Yx Workstation」，仍是深蓝描边+浅蓝光晕，动画节奏没变", "英文比原来四个字长，字号按圆环大小自动缩放（大屏约 26px，窗口变小会继续缩），保证永远不顶出圆环；圆环半径、旋转与 5 秒进度环未动", "浏览器标签页标题改为「Deng-Yx Workstation · 三科专项刷题工作台」，其余页面与题库、记录逻辑均未改动"] },
+    { b: 33, d: "", t: "左上角改名 Deng-Yx Workstation · 图标换成工作台", tags: ["new"], items: ["左上角标题由「中考冲刺」改为「Deng-Yx Workstation」，副标题「三科专项刷题工作台」保持原样", "原来的闪电图标换成一个工作台图标（显示器 + 支架 + 底座），仍是白线画在同一个蓝色圆角方块里，颜色、尺寸、悬停轻微旋转的动画都没变", "标题字符变长，字号从 17px 调到 15px 并禁止换行，避免撑破左侧栏；其余按钮、间距与整体布局未动"] },
+    { b: 32, d: "", t: "新增备份提醒 · 记录被清前先给个提示", tags: ["new"], items: ["操作记录上方新增一行提示：做完题后如果超过 7 天没点「导出记录」，就显示「距上次备份已 N 天」，导出一份立即消失", "计时起点是第一次打开本版的那天（不是零），所以刚升级不会误报；没有做题记录时这行提示完全不出现，不占位也不挡操作", "本次只加了这一行提示与一个本地时间戳，题库、三科练习、学习记录统计、导入导出与同步备份的逻辑全都原样没动"] },
+    { b: 31, d: "", t: "做题记录防丢加固 · 双镜像备份与自动并集恢复", tags: ["fix"], items: ["记录备份从一份变成两份镜像：原来主记录之外只有一份备份，一旦某次写入把备份也写成同样短的内容，历史就再也回不来了；现在每次写入同时刷新 zkcz_oprecords_bak 与 zkcz_oprecords_bak2，打开页面时取主记录与两份备份的并集恢复，只增不减，任何一次变短都不会让记录消失", "修复记录昵称被写成界面提示文案的问题：历史记录里有一半条目的昵称是「本次更新：英语练习」这种提示语，还带一对引号又重复写了一份，导致同一道题被算两次；现在写入与合并时统一规范化昵称，去引号、空值或提示语一律记作「我」，重复条目在合并时自动折叠", "修复语文练习记录扫不到的问题：原钩子只认 zhongkao-yuwen-shuati:sessions 这一个键名，键名一变就永远统计不到；现在兼容任意 zhongkao-yuwen-shuati: 前缀下的数组型存储，并取条目最多的那一份，语文做完题也能正常出现在左栏", "已有的 14 条历史记录一条不删：本次只做合并与规范化，界面上的学科统计和操作记录列表保持原样，三科练习与界面样式均未改动"] },
+    { b: 30, d: "", t: "更新进度条改为每 0.1 秒 +1%", tags: ["fix", "opt"], items: ["点「检查更新」后的进度条不再按固定步长跳格：每 0.1 秒推进 1%，10 秒走完一遍，视觉上连贯很多","进度条走完后自动回到「已是最新版本」，检查更新的判定逻辑与版本号机制没有任何改动"] },
+    { b: 29, d: "", t: "数据同步：同步链接一键恢复", tags: ["new"], items: ["新增「同步备份」按钮：一键生成包含全部学习记录与操作记录的同步链接并复制，在新浏览器/设备打开该链接即可自动合并恢复数据（只增不减）", "打开带同步链接的页面时自动导入，无需手动选文件，恢复后自动清理地址栏参数"] },
+    { b: 28, d: "", t: "修复新开浏览器时版本号被重置", tags: ["fix"], items: ["修复新开浏览器/新环境打开时版本号显示成初始低版本号（看起来像被重置）的问题：首次使用（无版本记录）时以当前推出版本数为基准初始化版本号，版本延续显示，后续更新仍按规则随机递增 1–9"] },
+    { b: 27, d: "", t: "学习记录自动备份与防丢失", tags: ["fix", "new"], items: ["修复累计做题数一段时间后意外变少（如 66 道变 12 道）的问题：新增记录自动备份，打开页面时若发现记录缺失或减少，自动用备份合并恢复，只增不减", "记录损坏（读取解析失败）时不再清空覆盖，改用备份数据继续追加，最大限度保护学习数据", "每次做题后主界面都会同步刷新备份，最新做题记录第一时间纳入保护"] },
+    { b: 26, d: "", t: "打开时网页铺开动画", tags: ["opt"], items: ["打开工作台时新增从左栏开始的铺开动画：左栏先滑入，随后主区从左向右铺开展开，整体进入效果更流畅自然"] },
+    { b: 25, d: "", t: "设置新增检查更新入口", tags: ["new", "opt"], items: ["设置菜单新增「检查更新」：发布新版本时该项显示红点，点击后按升级流程（确认 → 进度条 → 重启）升级，点击设置按钮不再直接弹更新", "未更新前界面按上次已应用版本展示：相隔多个版本时展示对应旧版界面（本次更新卡片与更新日志同步过滤），确认升级后才展示最新版界面"] },
+    { b: 24, d: "", t: "修复数学板块切换语文/英语打不开", tags: ["fix"], items: ["修复数学页面点击「切换到语文」跳 404、点击「切换到英语」显示页面不存在的问题：切换目标改为完整路径，数学板块内可直接进入语文/英语练习页"] },
+    { b: 23, d: "", t: "修复语文/英语板块打不开", tags: ["fix"], items: ["修复线上语文与英语板块显示 404 的问题：板块应用改为完整路径加载，语文/英语练习页恢复正常打开"] },
+    { b: 22, d: "", t: "语文练习断点续做", tags: ["fix"], items: ["修复语文做题后再次进入会重复已做题目、总是从头开始的问题：自动记住上次做到的位置，重新进入同一专项与难度时从上次的题目继续"] },
+    { b: 21, d: "", t: "英语图片修复与左栏更新内容", tags: ["fix", "new"], items: ["修复英语板块首页插图无法显示的问题：发布目录补齐图片资源，线上英语页图片恢复正常", "左栏新增「本次更新」卡片：更新完成后直接展示最新版本号与本次修复/新增的内容条目"] },
+    { b: 20, d: "", t: "数据只增不减与备份恢复", tags: ["fix", "new"], items: ["修复做题记录超过 60 条后最旧记录被自动删除、导致学习数据减少（如英语 20 道变 5 道）的问题：记录不再截断，只增不减", "操作记录新增「导出记录」按钮：一键下载全部学习与操作记录备份 JSON 文件", "操作记录新增「导入记录」按钮：选择备份文件后自动合并去重恢复，现有记录全部保留"] },
+    { b: 19, d: "", t: "响应提速精简", tags: ["opt"], items: ["页面加载后立即预加载三个学科应用：点击数学/语文/英语板块时秒级切换，不再有约 10 秒的等待", "精简板块切换逻辑：iframe 常驻后台、切换只做显示控制，原有功能与数据机制全部保留"] },
+    { b: 18, d: "", t: "做题记录重复递增修复", tags: ["fix"], items: ["修复每次做题后左栏学习记录与操作记录重复递增两次的问题：主入口对上报消息只刷新界面、不再二次写入，记录统一由各学科应用写入一次", "英语板块历史记录同步游标持久化：刷新页面或切换学科后不再重复补发历史记录"] },
+    { b: 17, d: "", t: "版本时间同步修复", tags: ["fix"], items: ["修复更新日志时间与本地版本号、推出版本时间不一致的问题：日志时间改为运行时读取真实推出时间（含时分），不再写死日期", "版本号递增顺序保证：先同步数据（构建号、日期、推出时间对齐本次推出），再递增版本号"] },
+    { b: 16, d: "2026-10-24 18:46", t: "更新时间同步与版本机制完善", tags: ["fix", "new"], items: ["更新日志时间与版本推出时间同步：每条记录使用实际推出时间（含时分），不再统一写死日期", "版本号递增顺序调整：先同步数据（构建号、日期对齐本次推出时间），再递增版本号"] },
+    { b: 15, d: "2026-10-24", t: "更新日志显示修复与更新机制完善", tags: ["fix", "new"], items: ["修复在其他端更新日志无法全部显示、只显示最新一条的问题（列表改为自适应滚动，全部历史版本均可查看）", "完善更新机制：每次更新后首次打开保持上一版本界面，仅右上角设置按钮显示红点；未点击确认升级前不展示最新界面，点击「是」后经不可关闭进度条（每 1 秒 1%）重启，再展示新界面"] },
+    { b: 14, d: "2026-10-24", t: "手机端适配与线上数学修复", tags: ["fix", "opt"], items: ["新增手机端响应式布局：窄屏下左栏自动收窄为图标栏，主区自适应，刷题体验正常", "修复线上数学页面打不开的问题（子目录入口文件名与主入口冲突，线上数学页面改为独立页面名）"] },
+    { b: 13, d: "2026-10-24", t: "部署上线", tags: ["new"], items: ["三科合并工作台全量部署到线上服务器，支持在线访问", "主入口「中考冲刺」上线，域名简洁便于分享"] },
+    { b: 12, d: "2026-10-24", t: "新增更新日志", tags: ["new"], items: ["设置菜单新增「更新日志」，可查看每次更新对应的版本说明、修复内容与新增功能"] },
+    { b: 11, d: "2026-10-24", t: "升级前界面修复", tags: ["fix"], items: ["修复升级前误显示早期「模拟升级」版本界面的问题，现升级前展示上一版本完整界面（学习记录可见）", "操作记录区新增本次更新提示条，更新完成后展示"] },
+    { b: 10, d: "2026-10-24", t: "英语数据同步修复", tags: ["fix", "new"], items: ["修复英语板块做完题后学习记录与操作记录不同步的问题", "新增英语记录轮询同步机制，每次做完一组题自动增加一次数据，历史记录自动补录"] },
+    { b: 9, d: "2026-10-24", t: "英语板块修复", tags: ["fix"], items: ["修复英语板块无法打开的问题", "修复未点击更新前误展示最新版界面的问题"] },
+    { b: 8, d: "2026-10-24", t: "学科互切与学习记录", tags: ["new"], items: ["设置菜单新增「切换到数学 / 语文 / 英语」按钮，三科自由互切", "左侧新增学习记录板块，实时统计三科累计做题数", "关于页移除冗余切换入口"] },
+    { b: 7, d: "2026-10-24", t: "新版本更新流程", tags: ["new"], items: ["新增更新检测：有新版本时设置按钮右下角出现红点", "点击后弹出「发现新版本，是否更新？」确认框，点「否」关闭、点「是」进入不可关闭进度条", "进度条每 1 秒增加 1%，到 100% 自动关闭重启并展示新界面，版本号自动递增"] },
+    { b: 6, d: "2026-10-24", t: "界面美化与动态效果", tags: ["opt"], items: ["整体界面美化，新增动态弹出与转场效果", "左栏文字图标改为图形化图标"] },
+    { b: 5, d: "2026-10-24", t: "动图适配与版本机制", tags: ["new"], items: ["重新设计适配浅色主题的 5 秒科技感动图（数学符号 · 语文诗词 · 英语字母）", "新增版本号自动递增机制：每次更新后在第二个小数点后随机增加 1–9，达到 1000 向前进位，每日首次打开递增一次"] },
+    { b: 4, d: "2026-10-24", t: "操作记录机制", tags: ["new"], items: ["数学每做 1 道题、语文/英语每做一组题，自动在操作记录中登记", "新增离线更新同步机制，每次更新自动同步到目标文件夹"] },
+    { b: 3, d: "2026-10-24", t: "工作台框架完善", tags: ["opt"], items: ["三科工作台框架与左侧导航完善，学科切换流畅"] },
+    { b: 2, d: "2026-10-24", t: "合并版动图适配", tags: ["new"], items: ["为合并版工作台重新设计科技感动图，配合浅色主题"] },
+    { b: 1, d: "2026-10-24", t: "三科合并上线", tags: ["new"], items: ["整合中考数学 / 中考语文 / 中考英语三套专项练习为统一工作台", "新增 5 秒科技感动图（数学符号 · 语文诗词 · 英语字母）", "新增学习记录与操作记录板块，练习数据保存在当前浏览器"] },
+  ];
+  function renderChangelog() {
+    var list = $("changelogList");
+    if (!list) return;
+    $("clCurVer").textContent = loadVersion() + " · 推出 " + pushAt();
+    /* 未确认更新（旧版模式）：只展示已生效版本及以前的日志，隐藏新版本条目 */
+    var shownBuild = 999999;
+    if (hasPendingUpdate()) {
+      var v = loadJSON(K_VER, null);
+      if (v) shownBuild = (v.build || 0);
+    }
+    var html = "";
+    for (var i = 0; i < CHANGELOGS.length; i++) {
+      var c = CHANGELOGS[i];
+      if (c.b > shownBuild) continue;
+      var tags = "";
+      for (var j = 0; j < (c.tags || []).length; j++) {
+        var cls = c.tags[j] === "fix" ? "fix" : (c.tags[j] === "new" ? "new" : "opt");
+        var lab = c.tags[j] === "fix" ? "修复" : (c.tags[j] === "new" ? "新增" : "优化");
+        tags += '<span class="cl-tag ' + cls + '">' + lab + '</span>';
+      }
+      var items = "";
+      for (var k = 0; k < c.items.length; k++) items += "<li>" + esc(c.items[k]) + "</li>";
+      /* 最新一条的时间运行时取自真实推出时间，保证与本地版本号、推出版本一致 */
+      var dStr = (c.b === ZK_BUILD) ? pushAt() : c.d;
+      html += '<li class="changelog-item"><div class="cl-ver"><span class="cl-title">' + tags + '更新 ' + c.b + ' · ' + c.t + '</span><span class="cl-date">' + dStr + '</span></div><ul>' + items + '</ul></li>';
+    }
+    list.innerHTML = html;
+    list.scrollTop = 0;
+  }
+
+  /* ================= 更新流程：红点 → 确认 → 不可关闭进度条 → 重启 ================= */
+  $("updateNo").addEventListener("click", function () {
+    $("updateModal").hidden = true;
+  });
+  $("updateYes").addEventListener("click", function () {
+    $("updateModal").hidden = true;
+    startUpdateProgress();
+  });
+  var ZK_PGR_MS = 100;    /* 进度条每 0.1 秒增加 1%（0 → 100 约 10 秒） */
+  var updateTimer = null;
+  function startUpdateProgress() {
+    if (updateTimer) { clearInterval(updateTimer); updateTimer = null; }
+    var ov = $("progressOverlay");
+    var bar = $("progressBar");
+    var txt = $("progressText");
+    var tip = $("progressTip");
+    if (ov) ov.hidden = false;
+    var pct = 0;
+    if (bar) bar.style.width = "0%";
+    if (txt) txt.textContent = "0%";
+    if (tip) tip.textContent = "正在下载并安装更新…";
+    updateTimer = setInterval(function () {
+      pct++;
+      if (pct > 100) { if (updateTimer) { clearInterval(updateTimer); updateTimer = null; } return; }
+      if (bar) bar.style.width = pct + "%";
+      if (txt) txt.textContent = pct + "%";
+      if (pct >= 100) {
+        if (updateTimer) { clearInterval(updateTimer); updateTimer = null; }
+        /* 标记更新完成：重启后应用新版本 */
+        var v = loadJSON(K_VER, null) || { str: versionStr(), date: today(), build: 0, pending: 0 };
+        v.pending = 1;
+        saveJSON(K_VER, v);
+        if (tip) tip.textContent = "更新完成，正在重启…";
+        /* 关闭界面并重启 */
+        document.body.style.visibility = "hidden";
+        setTimeout(function () { location.reload(); }, 900);
+      }
+    }, ZK_PGR_MS);
+  }
+  /* 进度条不可关闭：拦截 Esc 等按键 */
+  document.addEventListener("keydown", function (e) {
+    try {
+      var ov = $("progressOverlay");
+      if (ov && !ov.hidden && (e.key === "Escape" || e.keyCode === 27)) { e.preventDefault(); }
+    } catch (err) {}
+  });
+  document.addEventListener("click", function (e) {
+    if (menu.classList.contains("open") && !menu.contains(e.target) && e.target !== $("btnSettings")) menu.classList.remove("open");
+  });
+
+  /* ================= 操作记录 ================= */
+  var K_REC = "zkcz_oprecords";
+  var K_REC_BAK = "zkcz_oprecords_bak";
+  var K_REC_BAK2 = "zkcz_oprecords_bak2";
+  var K_WHO = "zkcz_who";
+  var K_LASTEXP = "zkcz_lastexp";
+  var seen = {};
+  /* ===== 记录备份与自动恢复：防止数据意外丢失/被覆盖，只增不减 ===== */
+  /* 昵称规范化：去掉包裹引号；历史脏数据里曾把界面提示文案（含「本次更新」）写成昵称，统一归为「我」 */
+  function normWho(w) {
+    var s = String(w == null ? "" : w);
+    s = s.replace(/^[\s"'“”‘’]+/, "").replace(/[\s"'“”‘’]+$/, "");
+    if (!s) return "我";
+    if (s.indexOf("本次更新") >= 0 || s.indexOf("更新：") >= 0) return "我";
+    return s;
+  }
+  function recKey(r) {
+    var ts = Math.round((parseFloat(r.ts) || 0) / 1000);
+    return normWho(r.who) + "|" + (r.sub || "") + "|" + (r.type || "") + "|" + (r.count || "") + "|" + ts;
+  }
+  function mergeUnique(a, b) {
+    var seen = {}, out = [];
+    (a || []).forEach(function (r) { if (r) { var k = recKey(r); if (!seen[k]) { seen[k] = 1; out.push(r); } } });
+    (b || []).forEach(function (r) { if (r) { var k = recKey(r); if (!seen[k]) { seen[k] = 1; out.push(r); } } });
+    return out;
+  }
+  /* 取最长的一份（不做删减）：主记录与两份备份谁最长就用谁 */
+  function longestOf(list) {
+    var best = [];
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i];
+      if (a && a.length && (!best.length || a.length > best.length)) best = a;
+    }
+    return best;
+  }
+  function backupRecords() {
+    /* 双镜像备份：每份都写成当前已知最长的记录，某次写入变短时备份不会被一起冲掉 */
+    try {
+      var cur = loadJSON(K_REC, []);
+      if (!cur.length) return;
+      var bak = loadJSON(K_REC_BAK, []);
+      var bak2 = loadJSON(K_REC_BAK2, []);
+      var keep = longestOf([cur, bak, bak2]);
+      saveJSON(K_REC_BAK, keep);
+      saveJSON(K_REC_BAK2, keep);
+    } catch (e) {}
+  }
+  /* 打开页面时执行：主记录比任一份备份短（或为空）就用最长的那份补回，随后刷新两份备份 */
+  function restoreRecords() {
+    try {
+      var cur = loadJSON(K_REC, []);
+      var bak = loadJSON(K_REC_BAK, []);
+      var bak2 = loadJSON(K_REC_BAK2, []);
+      var keep = longestOf([cur, bak, bak2]);
+      if (keep.length > cur.length) { saveJSON(K_REC, keep); cur = keep; }
+      if (cur.length) { saveJSON(K_REC_BAK, cur); saveJSON(K_REC_BAK2, cur); }
+    } catch (e) {}
+  }
+  /* ===== 本地记录文件：把做题记录写进工程目录下的「做题记录.txt」 =====
+   * 浏览器不能自己往硬盘固定路径写文件，所以由随包的 server.js 代写：
+   * 双击「启动工作台.bat」后页面跑在 http://127.0.0.1:5178，这里把记录推给它。
+   * 直接用 file:// 双击 index.html 时推不出去，静默跳过，其余功能不受影响。 */
+  var K_LOCAL_API = "http://127.0.0.1:5178";
+  var localSvcOk = null;   /* null=还没试过，true=记录服务在跑，false=没开 */
+  function syncRecordsToDisk() {
+    var body = JSON.stringify({ app: "zkcz", savedAt: new Date().toISOString(), records: loadJSON(K_REC, []) });
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(K_LOCAL_API + "/api/records", new Blob([body], { type: "text/plain;charset=UTF-8" }))) return;
+    } catch (e) {}
+    try {
+      fetch(K_LOCAL_API + "/api/records", {
+        method: "POST", mode: "no-cors", cache: "no-store",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: body
+      })["catch"](function () {});
+    } catch (e) {}
+  }
+  var localRestoreTried = false;
+  function restoreFromDiskFile() {
+    if (localRestoreTried) return;
+    localRestoreTried = true;
+    try {
+      fetch(K_LOCAL_API + "/api/records", { cache: "no-store" }).then(function (r) {
+        return r.ok ? r.json() : null;
+      }).then(function (o) {
+        localSvcOk = true;
+        if (refreshBackupHint) refreshBackupHint();
+        if (!o || !o.records || !o.records.length) return;
+        var cur = loadJSON(K_REC, []);
+        var merged = mergeUnique(cur, o.records);
+        if (merged.length > cur.length) {
+          saveJSON(K_REC, merged);
+          backupRecords();
+          renderRecords(true);
+          renderLearnStats();
+          toastMsg("已从「做题记录.txt」补回 " + (merged.length - cur.length) + " 条记录");
+        }
+      })["catch"](function () { localSvcOk = false; if (refreshBackupHint) refreshBackupHint(); });
+    } catch (e) { localSvcOk = false; if (refreshBackupHint) refreshBackupHint(); }
+  }
+  function whoName() {
+    var w = (loadJSON(K_WHO, "") || "").trim();
+    return w || "我";
+  }
+  $("whoName").value = whoName() === "我" ? "" : whoName();
+  $("whoName").addEventListener("input", function () {
+    saveJSON(K_WHO, this.value.trim());
+    renderRecords();
+
+  });
+
+  function addRecord(entry) {
+    var list = loadJSON(K_REC, []);
+    /* 与最近记录去重，避免应用重载后重复上报 */
+    for (var i = list.length - 1; i >= 0 && i >= list.length - 12; i--) {
+      var old = list[i];
+      if (old.who === entry.who && old.sub === entry.sub && old.type === entry.type &&
+          old.count === entry.count && old.ts && entry.ts && Math.abs(old.ts - entry.ts) < 3000) {
+        return;
+      }
+    }
+    list.push(entry);
+    /* 记录只增不减：不再截断历史记录，避免做题记录被删除后学习数据减少 */
+    saveJSON(K_REC, list);
+    syncRecordsToDisk();
+    renderRecords(true);
+  }
+  /* ===== 记录导出 / 导入（备份与恢复：合并去重，只增不减） ===== */
+  /* ===== 备份提醒：距上次导出超过 7 天（或从未导出）时提示一次，导出一份即消失 ===== */
+  var BACKUP_DAYS = 7;
+  function refreshBackupHint() {
+    var el = $("recHint");
+    if (!el) return;
+    var list = loadJSON(K_REC, []);
+    if (localSvcOk === false) {
+      el.innerHTML = "记录已存在浏览器里。想让记录也<b>自动写成文件</b>，双击文件夹里的「启动工作台.bat」打开即可。";
+      el.hidden = false;
+      return;
+    }
+    if (!list || !list.length) { el.hidden = true; return; }
+    var last = parseInt(loadJSON(K_LASTEXP, 0), 10) || 0;
+    if (!last) {
+      /* 首次使用没有导出记录：以当天为起点计时，避免刚升级就误报 */
+      try { saveJSON(K_LASTEXP, Date.now()); } catch (e) {}
+      el.hidden = true;
+      return;
+    }
+    var days = Math.floor((Date.now() - last) / 86400000);
+    if (days >= BACKUP_DAYS) {
+      el.innerHTML = "距上次备份已 <b>" + days + " 天</b>。<b>点「导出记录」存一份到电脑</b>，浏览器数据被清也不会丢。";
+      el.hidden = false;
+      return;
+    }
+    el.hidden = true;
+  }
+  function exportRecords() {
+    var list = loadJSON(K_REC, []);
+    var data = { app: "zkcz", ver: 1, exportedAt: new Date().toLocaleString("zh-CN", { hour12: false }), records: list };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    var d = new Date();
+    function p2(n) { return (n < 10 ? "0" : "") + n; }
+    a.href = url;
+    a.download = "中考冲刺记录备份_" + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "_" + p2(d.getHours()) + p2(d.getMinutes()) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    /* 记下本次导出时间，备份提醒按此计算天数 */
+    try { saveJSON(K_LASTEXP, Date.now()); refreshBackupHint(); } catch (e) {}
+    setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+  }
+  function importRecordsFile(file) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var obj = JSON.parse(fr.result);
+        var arr = Array.isArray(obj) ? obj : (obj && Array.isArray(obj.records) ? obj.records : null);
+        if (!arr) { alert("无法识别的备份文件，请选择本工具导出的 JSON 备份。"); return; }
+        var cur = loadJSON(K_REC, []);
+        var seen = {};
+        cur.forEach(function (r) { if (r) seen[(r.who || "") + "|" + (r.sub || "") + "|" + (r.type || "") + "|" + (r.count || "") + "|" + (r.ts || "")] = 1; });
+        var added = 0;
+        arr.forEach(function (r) {
+          if (!r || !r.sub) return;
+          var k = (r.who || "") + "|" + (r.sub || "") + "|" + (r.type || "") + "|" + (r.count || "") + "|" + (r.ts || "");
+          if (seen[k]) return;
+          seen[k] = 1;
+          cur.push(r);
+          added++;
+        });
+        if (added > 0) { saveJSON(K_REC, cur); }
+        renderRecords(true);
+        renderLearnStats();
+        alert("导入完成：新增 " + added + " 条记录，现有记录全部保留（只增不减）。");
+      } catch (e) {
+        alert("导入失败：文件内容无法解析。");
+      }
+    };
+    fr.readAsText(file);
+  }
+  /* ===== 同步备份：一键生成含全部记录的同步链接，新浏览器/设备打开即自动恢复（只增不减） ===== */
+  function toastMsg(msg) {
+    try {
+      var t = document.getElementById("zkczToast");
+      if (!t) {
+        t = document.createElement("div");
+        t.id = "zkczToast";
+        t.style.cssText = "position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:rgba(20,30,50,.92);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;z-index:99999;max-width:80%;box-shadow:0 4px 18px rgba(0,0,0,.25);";
+        document.body.appendChild(t);
+      }
+      t.textContent = msg;
+      t.style.opacity = "1";
+      clearTimeout(t._tm);
+      t._tm = setTimeout(function () { t.style.opacity = "0"; }, 3200);
+    } catch (e) {}
+  }
+  function makeSyncData() {
+    var list = loadJSON(K_REC, []);
+    var obj = { app: "zkcz", ver: 1, exportedAt: Date.now(), records: list };
+    var json = JSON.stringify(obj);
+    try { return btoa(unescape(encodeURIComponent(json))); } catch (e) { return encodeURIComponent(json); }
+  }
+  function copyFallback(t) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = t;
+      ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      toastMsg("已复制同步链接，在新浏览器/设备打开即可自动恢复数据");
+    } catch (e) {}
+  }
+  function syncLink() {
+    try {
+      var b64 = makeSyncData();
+      var url = location.origin + location.pathname + "?sync=" + b64;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () {
+          toastMsg("已复制同步链接，在新浏览器/设备打开即可自动恢复数据");
+        })["catch"](function () { copyFallback(url); });
+      } else { copyFallback(url); }
+    } catch (e) {}
+  }
+  /* 打开时若 URL 带 ?sync= 参数：自动解码并合并导入（只增不减），随后清理地址栏 */
+  function applySyncParam() {
+    try {
+      var m = location.search.match(/[?&]sync=([^&]+)/);
+      if (!m) return;
+      var b64 = m[1];
+      var json = "";
+      try { json = decodeURIComponent(escape(atob(b64))); } catch (e) { try { json = decodeURIComponent(b64); } catch (e2) {} }
+      if (!json) return;
+      var obj = JSON.parse(json);
+      var arr = Array.isArray(obj) ? obj : (obj && Array.isArray(obj.records) ? obj.records : null);
+      if (!arr || !arr.length) return;
+      var cur = loadJSON(K_REC, []);
+      var merged = mergeUnique(cur, arr);
+      if (merged.length > cur.length) {
+        saveJSON(K_REC, merged);
+        syncRecordsToDisk();
+        backupRecords();
+        renderRecords(true);
+        renderLearnStats();
+        toastMsg("已从同步链接恢复 " + (merged.length - cur.length) + " 条记录");
+      } else {
+        toastMsg("同步链接记录与当前数据一致，无需恢复");
+      }
+      try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    } catch (e) {}
+  }
+  $("btnExport").addEventListener("click", exportRecords);
+  $("btnSync").addEventListener("click", syncLink);
+  $("btnImport").addEventListener("click", function () { $("importFile").click(); });
+  $("importFile").addEventListener("change", function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (f) importRecordsFile(f);
+    e.target.value = "";
+  });
+  function fmtTime(ts) {
+    var d = new Date(ts);
+    var p = function (n) { return String(n).padStart(2, "0"); };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function renderRecords(animateNew) {
+    refreshBackupHint();
+    var list = loadJSON(K_REC, []);
+    var ul = $("recordList");
+    if (!list.length) {
+      ul.innerHTML = '<li class="rec-empty">还没有练习记录。<br>在任意科目完成一次练习后，<br>记录会自动出现在这里。</li>';
+      renderLearnStats();
+      return;
+    }
+    var html = "";
+    for (var i = list.length - 1; i >= 0; i--) {
+      var r = list[i];
+      html += '<li class="rec-item' + (animateNew && i === list.length - 1 ? ' rec-new' : '') + '">' +
+        '<div class="rec-line"><b>' + esc(r.who) + '</b> 在 <span class="sub">' + esc(r.sub) + '</span> 做了 <span class="type">' + esc(r.type) + '</span> <span class="cnt">' + esc(r.count) + ' 道</span></div>' +
+        '<div class="rec-time">' + fmtTime(r.ts) + '</div></li>';
+    }
+    ul.innerHTML = html;
+    ul.scrollTop = 0;
+    renderLearnStats();
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  /* 离开页面或切到后台时再推一次，避免最后一次改动没写进文件 */
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") syncRecordsToDisk(); });
+  window.addEventListener("beforeunload", function () { syncRecordsToDisk(); });
+
+  window.addEventListener("message", function (ev) {
+    var d = ev.data;
+    if (!d || d.tag !== "ZKCZ_REPORT") return;
+    var meta = SUB_META[d.src];
+    if (!meta || !d.type || !d.count) return;
+    /* 记录已由子应用直接写入本地存储（zkcz_oprecords），主入口只负责刷新界面，
+     * 不再重复写入，避免每次做题后左栏数据与操作记录重复递增 */
+    renderRecords(true);
+    renderLearnStats();
+    backupRecords();
+    syncRecordsToDisk();
+  });
+
+  /* 打开时先做备份恢复（合并备份，只增不减），再渲染 */
+  restoreRecords();
+  restoreFromDiskFile();
+  /* 同步链接自动恢复（新浏览器/设备打开同步链接时） */
+  applySyncParam();
+  renderRecords();
+  /* 打开时先把当前记录写一次进本地文件，避免「有记录但文件还没生成」 */
+  syncRecordsToDisk();
+
+  /* 轮询兜底：子应用直接写入共享记录时也能即时渲染（与 message 通道互补） */
+  (function () {
+    var lastTs = -1;
+    try { var _ls0 = loadJSON(K_REC, []); if (_ls0.length) lastTs = _ls0[_ls0.length - 1].ts; } catch (e) {}
+    setInterval(function () {
+      try {
+        var _ls = loadJSON(K_REC, []);
+        var cur = _ls.length ? _ls[_ls.length - 1].ts : -1;
+        if (cur !== lastTs) { lastTs = cur; renderRecords(true); renderLearnStats(); backupRecords(); syncRecordsToDisk(); }
+      } catch (e) {}
+    }, 1000);
+  })();
+  /* 打开页面即登记今日版本（每日首次打开递增一次，其余时间不增加） */
+  initVersion();
+  refreshUpdateDot();
+  renderLearnStats();
+  /* 预加载三个学科应用，点击板块时秒级响应 */
+  preloadFrames();
+
+  /* ================= 5 秒科技感动图（Canvas） ================= */
+  var cv = $("techCanvas");
+  var ctx = cv.getContext("2d");
+  var W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+  var paused = false;
+
+  function resize() {
+    var r = cv.parentElement.getBoundingClientRect();
+    W = Math.max(320, r.width);
+    H = Math.max(240, r.height);
+    cv.width = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    buildGlyphs();
+  }
+  window.addEventListener("resize", resize);
+  function pauseCanvas(on) { paused = on; }
+
+  var MATHS = ["∫", "∑", "√", "π", "∞", "≠", "≤", "≥", "±", "∮", "Δ", "θ", "x²", "y³", "½", "×", "÷", "∴"];
+  var POEMS = ["长风破浪会有时", "会当凌绝顶", "学而时习之", "书山有路勤为径", "春风得意马蹄疾", "腹有诗书气自华", "温故而知新", "不积跬步无以至千里"];
+  var EN = ["A B C", "Grammar", "Vocabulary", "Reading", "to be", "have done", "English"];
+  var glyphs = [], parts = [];
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function buildGlyphs() {
+    glyphs = [];
+    var i;
+    for (i = 0; i < 26; i++) {
+      glyphs.push(makeGlyph(MATHS[Math.floor(Math.random() * MATHS.length)], "#1D4ED8", rand(15, 32)));
+    }
+    for (i = 0; i < 7; i++) {
+      glyphs.push(makeGlyph(POEMS[Math.floor(Math.random() * POEMS.length)], "#B45309", rand(13, 18)));
+    }
+    for (i = 0; i < 10; i++) {
+      glyphs.push(makeGlyph(EN[Math.floor(Math.random() * EN.length)], "#7C3AED", rand(12, 18)));
+    }
+  }
+  function makeGlyph(text, color, size) {
+    return {
+      text: text, color: color, size: size,
+      x: rand(20, W - 20), y: rand(20, H - 20),
+      vx: rand(-0.25, 0.25), vy: rand(-0.5, -0.18),
+      phase: rand(0, 5), pulse: rand(0.6, 1)
+    };
+  }
+  function buildParts() {
+    parts = [];
+    for (var i = 0; i < 34; i++) {
+      parts.push({
+        x: rand(0, W), y: rand(0, H),
+        vx: rand(-0.25, 0.25), vy: rand(-0.35, 0.15),
+        r: rand(0.8, 2.1),
+        c: Math.random() < 0.6 ? "#2563EB" : "#7C3AED"
+      });
+    }
+  }
+  resize();
+  buildParts();
+
+  function drawGlyph(g, t, time) {
+    var a = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(2 * Math.PI * ((time / 5000) * 1 + (g.phase / 5))));
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.08, a);
+    ctx.font = "700 " + g.size + "px 'Microsoft YaHei','Segoe UI',sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "rgba(255,255,255,0)";
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = g.color;
+    ctx.fillText(g.text, g.x, g.y);
+    ctx.restore();
+  }
+
+  function draw(time) {
+    if (paused) { requestAnimationFrame(draw); return; }
+    var t = (time % 5000) / 5000; /* 5 秒一个周期 */
+
+    /* 背景 */
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#FFFFFF");
+    g.addColorStop(0.55, "#F1F5FE");
+    g.addColorStop(1, "#E5EBFA");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    /* 网格 */
+    ctx.strokeStyle = "rgba(99,112,180,.10)";
+    ctx.lineWidth = 1;
+    var step = 44;
+    ctx.beginPath();
+    for (var x = 0; x <= W; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (var y = 0; y <= H; y += step) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+
+    /* 信号扫光：每个 5 秒周期扫一遍 */
+    var sweepY = (t * (H + 240)) - 120;
+    var sg = ctx.createLinearGradient(0, sweepY - 60, 0, sweepY + 60);
+    sg.addColorStop(0, "rgba(37,99,235,0)");
+    sg.addColorStop(0.5, "rgba(37,99,235,.10)");
+    sg.addColorStop(1, "rgba(37,99,235,0)");
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, sweepY - 60, W, 120);
+
+    /* 粒子连线 */
+    ctx.lineWidth = 1;
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+      if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, 6.2832);
+      ctx.fillStyle = p.c;
+      ctx.globalAlpha = 0.5;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.beginPath();
+    for (i = 0; i < parts.length; i++) {
+      for (var j = i + 1; j < parts.length; j++) {
+        var dx = parts[i].x - parts[j].x, dy = parts[i].y - parts[j].y;
+        var dist = dx * dx + dy * dy;
+        if (dist < 130 * 130) {
+          var al = 0.16 * (1 - Math.sqrt(dist) / 130);
+          ctx.strokeStyle = "rgba(79,106,220," + al.toFixed(3) + ")";
+          ctx.moveTo(parts[i].x, parts[i].y);
+          ctx.lineTo(parts[j].x, parts[j].y);
+        }
+      }
+    }
+    ctx.stroke();
+
+    /* 漂浮符号 */
+    for (i = 0; i < glyphs.length; i++) {
+      var gl = glyphs[i];
+      gl.x += gl.vx; gl.y += gl.vy;
+      if (gl.y < -40) { gl.y = H + 40; gl.x = rand(20, W - 20); }
+      if (gl.x < -60) gl.x = W + 40;
+      if (gl.x > W + 60) gl.x = -40;
+      drawGlyph(gl, t, time);
+    }
+
+    /* 中央核心：旋转环 + 5 秒进度环 + Deng-Yx Workstation */
+    var cx = W / 2, cy = H * 0.46;
+    var R = Math.max(86, Math.min(W, H) * 0.19);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    /* 外虚线环 */
+    ctx.save();
+    ctx.rotate(time / 6000);
+    ctx.setLineDash([6, 10]);
+    ctx.strokeStyle = "rgba(139,170,255,.35)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, R + 26, 0, 6.2832);
+    ctx.stroke();
+    ctx.restore();
+
+    /* 5 秒进度环：每 5 秒画满一圈 */
+    ctx.strokeStyle = "#2563EB";
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.shadowColor = "#2563EB";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + 6.2832 * t);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    /* 轨道上的符号 */
+    var orbit = ["π", "文", "A", "∫"];
+    for (i = 0; i < orbit.length; i++) {
+      var ang = t * 6.2832 + (i * 6.2832) / orbit.length;
+      var ox = Math.cos(ang) * (R + 14), oy = Math.sin(ang) * (R + 14);
+      ctx.font = "700 17px 'Microsoft YaHei','Segoe UI',monospace";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = i === 1 ? "#B45309" : (i === 2 ? "#7C3AED" : "#1D4ED8");
+      ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10;
+      ctx.fillText(orbit[i], ox, oy);
+      ctx.shadowBlur = 0;
+    }
+
+    /* 中心文字 */
+    var pulse = 0.5 + 0.5 * Math.sin(t * 6.2832 - Math.PI / 2);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "800 34px 'Microsoft YaHei','Segoe UI',sans-serif";
+    ctx.fillStyle = "#1E3A8A";
+    ctx.shadowColor = "#93C5FD"; ctx.shadowBlur = 16 + 12 * pulse;
+    var heroTxt = "Deng-Yx Workstation";
+    var heroMaxW = R * 1.72;
+    var heroW = ctx.measureText(heroTxt).width;
+    if (heroW > heroMaxW) {
+      ctx.font = "800 " + Math.max(13, 34 * heroMaxW / heroW).toFixed(1) + "px 'Microsoft YaHei','Segoe UI',sans-serif";
+    }
+    ctx.fillText(heroTxt, 0, -8);
+    ctx.shadowBlur = 0;
+    ctx.font = "600 12px 'Microsoft YaHei','Segoe UI',sans-serif";
+    ctx.fillStyle = "rgba(71,85,105,.70)";
+    ctx.fillText("数学 · 语文 · 英语", 0, 20);
+    ctx.restore();
+
+    /* 角落小型状态：5 秒周期刻度 */
+    ctx.fillStyle = "rgba(100,116,139,.55)";
+    ctx.font = "11px Consolas,'Microsoft YaHei',monospace";
+    ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("5s LOOP · " + String(Math.round((1 - t) * 100)).padStart(3, "0"), 16, 14);
+
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
