@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deng-Yx Workstation · 三科专项刷题工作台</title>
+<title>Deng-Yx Workstation · 五科专项刷题工作台</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232F54EB'/%3E%3Ctext x='32' y='44' font-size='34' font-weight='700' text-anchor='middle' fill='%23fff' font-family='Microsoft YaHei,sans-serif'%3E冲%3C/text%3E%3C/svg%3E">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -102,8 +102,13 @@
   .nav-item .nav-ico.chinese { background: linear-gradient(135deg,#D97706,#FBBF24); }
   .nav-item .nav-ico.english { background: linear-gradient(135deg,#059669,#34D399); }
   .nav-item .nav-ico.physics { background: linear-gradient(135deg,#1F4580,#3E7CA8); }
+  .nav-item .nav-ico.chemistry { background: linear-gradient(135deg,#6D28D9,#A78BFA); }
 
-  /* ===== 操作记录 ===== */
+  /* ===== 记录文件状态 ===== */
+.rec-file { margin: 6px 0 2px; font-size: 11px; line-height: 1.5; color: #8a90a2; word-break: break-all; }
+.rec-file.ok { color: #1f8f5f; }
+.rec-file.bad { color: #c0563a; }
+/* ===== 操作记录 ===== */
   .records {
     flex: 1;
     display: flex; flex-direction: column;
@@ -432,8 +437,9 @@
   .learn-cell.chinese .learn-ico { background: linear-gradient(135deg, #D97706, #FBBF24); }
   .learn-cell.english .learn-ico { background: linear-gradient(135deg, #059669, #34D399); }
   .learn-cell.physics .learn-ico { background: linear-gradient(135deg, #1F4580, #3E7CA8); }
-  .learn-cell b { display: block; font-size: 16px; font-weight: 800; color: #1F2329; line-height: 1.15; }
-  .learn-cell i { display: block; font-style: normal; font-size: 11px; color: #9AA0A6; margin-top: 2px; }
+  .learn-cell.chemistry .learn-ico { background: linear-gradient(135deg, #6D28D9, #A78BFA); }
+  .learn-cell b { display: block; font-size: 15px; letter-spacing: -.2px; font-weight: 800; color: #1F2329; line-height: 1.15; }
+  .learn-cell i { display: block; font-style: normal; font-size: 10.5px; color: #9AA0A6; margin-top: 2px; }
   .learn-total {
     margin-top: 9px; padding: 0 2px;
     font-size: 12px; color: #6B7280;
@@ -472,9 +478,82 @@
     .changelog-card { max-height: 92%; }
     #view-about { padding: 12px; }
   }
+  /* ===== 启动提示：直接双击 index.html 时不进入主程序 ===== */
+  #batGate { display: none; }
+  html.no-bat { overflow: hidden; }
+  html.no-bat body > *:not(#batGate) { display: none !important; }
+  html.no-bat #batGate {
+    display: flex;
+    position: fixed; inset: 0;
+    align-items: center; justify-content: center;
+    padding: 24px;
+    background:
+      radial-gradient(900px 420px at 78% -10%, rgba(37, 99, 235, .10), transparent 62%),
+      #F6F7FB;
+    font-family: inherit;
+  }
+  .bat-gate-card {
+    width: 100%; max-width: 520px;
+    background: #fff;
+    border: 1px solid #E3E7F0;
+    border-radius: 18px;
+    box-shadow: 0 24px 60px -28px rgba(23, 37, 84, .35);
+    padding: 30px 30px 26px;
+    text-align: left;
+  }
+  .bat-gate-mark {
+    width: 44px; height: 44px;
+    border-radius: 13px;
+    display: grid; place-items: center;
+    background: linear-gradient(140deg, #1E3A8A 0%, #2563EB 60%, #38BDF8 100%);
+    color: #fff; font-size: 20px; font-weight: 800;
+    box-shadow: 0 10px 20px -12px rgba(37, 99, 235, .9);
+    margin-bottom: 16px;
+  }
+  .bat-gate-card h2 { font-size: 21px; font-weight: 800; color: #16233D; margin: 0 0 10px; letter-spacing: .3px; }
+  .bat-gate-card p { font-size: 14px; line-height: 1.75; color: #55607A; margin: 0 0 14px; }
+  .bat-gate-steps { margin: 0 0 16px; padding: 0; list-style: none; }
+  .bat-gate-steps li {
+    position: relative;
+    padding: 6px 0 6px 30px;
+    font-size: 14px; color: #26324C; line-height: 1.6;
+  }
+  .bat-gate-steps li i {
+    position: absolute; left: 0; top: 6px;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: rgba(37, 99, 235, .12);
+    color: #2563EB;
+    font-style: normal; font-size: 12px; font-weight: 800;
+    display: grid; place-items: center;
+  }
+  .bat-gate-card code {
+    font-family: ui-monospace, Consolas, monospace;
+    background: #F1F4FA; border: 1px solid #E3E7F0; border-radius: 6px;
+    padding: 1px 6px; font-size: 13px; color: #16233D;
+  }
+  .bat-gate-note { font-size: 12.5px; color: #8A93A8; margin: 0; }
 </style>
-</head>
+<script>
+/* 直接双击 index.html（file://）时只显示启动提示，不进入主程序 */
+(function () {
+  try { if (location.protocol === "file:") document.documentElement.className += " no-bat"; } catch (e) {}
+})();
+</script></head>
 <body>
+<div id="batGate">
+  <div class="bat-gate-card">
+    <div class="bat-gate-mark">Σ</div>
+    <h2>请从「启动工作台.bat」进入</h2>
+    <p>直接双击 index.html 打开时，做题记录写不进文件夹，数据只会留在浏览器里。改成下面三步打开，记录才会自动写进「做题记录.txt」，也不怕浏览器数据被清。</p>
+    <ul class="bat-gate-steps">
+      <li><i>1</i>打开工作台所在的文件夹</li>
+      <li><i>2</i>双击 <code>启动工作台.bat</code>（会弹一个最小化的窗口，别关它）</li>
+      <li><i>3</i>浏览器自动打开工作台，正常做题就行</li>
+    </ul>
+    <p class="bat-gate-note">本页可以直接关掉。</p>
+  </div>
+</div>
 <div class="app">
 
   <!-- ===== 左侧栏 ===== -->
@@ -483,7 +562,7 @@
       <div class="brand-logo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.8" y="4.4" width="18.4" height="11.6" rx="1.8"></rect><path d="M12 16v3.2"></path><path d="M8.2 19.6h7.6"></path></svg></div>
       <div class="brand-text">
         <h1>Deng-Yx Workstation</h1>
-        <p>三科专项刷题工作台</p>
+        <p>五科专项刷题工作台</p>
       </div>
     </div>
 
@@ -504,6 +583,10 @@
         <span class="nav-ico physics"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.2"></circle><ellipse cx="12" cy="12" rx="9" ry="3.6"></ellipse><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"></ellipse><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"></ellipse></svg></span>
         <span>中考物理专项练习</span>
       </button>
+      <button class="nav-item" data-sub="chemistry" type="button">
+        <span class="nav-ico chemistry"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 3.3h5.2"></path><path d="M10.6 3.3v5.3L5.5 18.4a1.95 1.95 0 0 0 1.75 2.85h9.5a1.95 1.95 0 0 0 1.75-2.85L13.4 8.6V3.3"></path><path d="M8.2 15.6h7.6"></path></svg></span>
+        <span>中考化学专项练习</span>
+      </button>
     </nav>
 
     <div class="learn-records" id="learnRecords">
@@ -519,6 +602,7 @@
         <div class="learn-cell chinese"><span class="learn-ico">语</span><b id="cntChinese">0</b><i>语文</i></div>
         <div class="learn-cell english"><span class="learn-ico">英</span><b id="cntEnglish">0</b><i>英语</i></div>
         <div class="learn-cell physics"><span class="learn-ico">物</span><b id="cntPhysics">0</b><i>物理</i></div>
+        <div class="learn-cell chemistry"><span class="learn-ico">化</span><b id="cntChemistry">0</b><i>化学</i></div>
       </div>
       <div class="learn-total">累计 <b id="cntTotal">0</b> 道题</div>
     </div>
@@ -536,6 +620,7 @@
         <button type="button" class="rec-export-btn" id="btnSync">同步备份</button>
         <input type="file" id="importFile" accept=".json,application/json" hidden>
       </div>
+      <div class="rec-file" id="recFile">记录文件：正在连接本地服务…</div>
       <div class="rec-hint" id="recHint" hidden></div>
       <div class="update-card" id="updateCard"></div>
       <div class="records-who">
@@ -597,6 +682,7 @@
         <iframe class="app-frame" id="frameChinese" data-src="chinese.html" title="中考语文专项练习" hidden></iframe>
         <iframe class="app-frame" id="frameEnglish" data-src="index1.html" title="中考英语专项练习" hidden></iframe>
         <iframe class="app-frame" id="framePhysics" data-src="physics.html" title="中考物理专项练习" hidden></iframe>
+        <iframe class="app-frame" id="frameChemistry" data-src="chemistry.html" title="中考化学专项练习" hidden></iframe>
       </section>
 
       <!-- 关于页 -->
@@ -610,8 +696,8 @@
             </svg>
           </div>
           <h2>关于 中考冲刺</h2>
-          <p class="about-desc">中考冲刺 · 三科专项刷题工作台，整合中考数学、中考语文、中考英语三套专项练习工具。每科按知识点专项练习，逐题定位错因并安排针对性训练，练习记录保存在当前浏览器中。</p>
-          <div class="about-version" id="aboutVersion">build40 · 迭代40</div>
+          <p class="about-desc">中考冲刺 · 五科专项刷题工作台，整合中考数学、中考语文、中考英语、中考物理、中考化学五套专项练习工具。每科按知识点专项练习，逐题定位错因并安排针对性训练，练习记录保存在当前浏览器中。</p>
+          <div class="about-version" id="aboutVersion">build57 · 迭代57</div>
           <p class="about-note">版本说明：每推出一个新版本，设置菜单的「检查更新」会出现红点，点击后按升级流程确认更新，版本号自动在第二个小数点后随机增加 1–9；达到 1000 时向前进位。每日首次打开时也会递增一次，其余时间保持不变。</p>
           <div class="about-actions">
             <button id="btnBackHome" class="btn btn-ghost" type="button">返回首页</button>
@@ -631,7 +717,7 @@
             </div>
             <h2>更新日志</h2>
           </div>
-          <p class="changelog-sub">每次更新对应的版本说明 · 当前版本：<b id="clCurVer">build40 · 迭代40</b></p>
+          <p class="changelog-sub">每次更新对应的版本说明 · 当前版本：<b id="clCurVer">build57 · 迭代57</b></p>
           <ul class="changelog-list" id="changelogList"></ul>
           <div class="about-actions" style="margin-top:14px;">
             <button id="btnBackHome2" class="btn btn-ghost" type="button">返回首页</button>
@@ -669,6 +755,9 @@
 (function () {
   "use strict";
 
+  /* 直接双击 index.html 打开（file://）时不启动主程序，只留启动提示 */
+  if (document.documentElement.className.indexOf("no-bat") >= 0) return;
+
   /* ================= 工具 ================= */
   function $(id) { return document.getElementById(id); }
   function today() {
@@ -689,10 +778,10 @@
    * 与旧的三段数字版号（1.000.150）相比，用户一眼就能看出这是第几次迭代 */
   function versionStr() { return "build" + ZK_BUILD + " · 迭代" + ZK_ITER; }
   /* 构建号：每推出版本更新时 +1，新文件首次打开即递增一次版本号 */
-  var ZK_BUILD = 40;
-  var ZK_ITER = 40;
+  var ZK_BUILD = 57;
+  var ZK_ITER = 57;
   /* 本次推出的真实时间（部署时刻写入；更新日志与本地版本记录均以此为准） */
-  var ZK_PUSH_AT = "2026-12-05 18:30";
+  var ZK_PUSH_AT = "2026-12-05 20:43";
   function loadVersion() {
     /* 纯读取：返回当前已生效的版本号（无副作用） */
     var v = loadJSON(K_VER, null);
@@ -743,10 +832,10 @@
     applyVersionUI();
   }
 
-  /* ================= 学习记录统计（三科累计题数） ================= */
+  /* ================= 学习记录统计（四科累计题数） ================= */
   function renderLearnStats() {
     var list = loadJSON(K_REC, []);
-    var stat = { math: 0, chinese: 0, english: 0, physics: 0 };
+    var stat = { math: 0, chinese: 0, english: 0, physics: 0, chemistry: 0 };
     for (var i = 0; i < list.length; i++) {
       var r = list[i];
       var n = parseInt(r.count, 10) || 0;
@@ -754,13 +843,15 @@
       if (sub.indexOf("数学") >= 0) stat.math += n;
       else if (sub.indexOf("语文") >= 0) stat.chinese += n;
       else if (sub.indexOf("物理") >= 0) stat.physics += n;
+      else if (sub.indexOf("化学") >= 0) stat.chemistry += n;
       else stat.english += n;
     }
     $("cntMath").textContent = stat.math;
     $("cntChinese").textContent = stat.chinese;
     $("cntEnglish").textContent = stat.english;
     if ($("cntPhysics")) $("cntPhysics").textContent = stat.physics;
-    $("cntTotal").textContent = stat.math + stat.chinese + stat.english + stat.physics;
+    if ($("cntChemistry")) $("cntChemistry").textContent = stat.chemistry;
+    $("cntTotal").textContent = stat.math + stat.chinese + stat.english + stat.physics + stat.chemistry;
   }
   /* 界面版本化：未确认更新前渲染上一版本界面（隐藏学习记录），确认更新后展示新界面 */
   function applyVersionUI() {
@@ -791,6 +882,7 @@
     chinese: { name: "中考语文专项练习", frame: "frameChinese" },
     english: { name: "中考英语专项练习", frame: "frameEnglish" },
     physics: { name: "中考物理专项练习", frame: "framePhysics" },
+    chemistry: { name: "中考化学专项练习", frame: "frameChemistry" },
   };
   var loaded = {};
   function showView(id) {
@@ -811,13 +903,28 @@
     Object.keys(SUB_META).forEach(function (k) {
       if (loaded[k]) return;
       var f = $(SUB_META[k].frame);
-      f.setAttribute("src", f.getAttribute("data-src"));
+      /* 带版本参数，避免更新后浏览器仍用旧缓存里的子页 */
+      f.setAttribute("src", f.getAttribute("data-src") + "?v=" + encodeURIComponent("b" + ZK_BUILD + "." + ZK_ITER));
       loaded[k] = true;
     });
+  }
+  /* 记录变了以后，标记各科页面为「待刷新」；下次点进这一科时再单独重载，避免一次刷五个大页面 */
+  var frameDirty = {};
+  function markFramesDirty() { Object.keys(SUB_META).forEach(function (k) { frameDirty[k] = true; }); }
+  function reloadFrame(k) {
+    var meta = SUB_META[k];
+    if (!meta) return;
+    var f = $(meta.frame);
+    if (!f) return;
+    f.setAttribute("src", f.getAttribute("data-src") + "?v=" + encodeURIComponent("b" + ZK_BUILD + "." + ZK_ITER) + "&r=" + Date.now());
+    loaded[k] = true;
   }
   function openSubject(sub) {
     var meta = SUB_META[sub];
     if (!meta) return;
+    /* 记录有变化（比如自动刷题在另一个标签页做了题）就先重载这一科的页面，
+       这样进去看到的「累计答题 / 正确率」是最新的，不用手动刷新整个工作台 */
+    if (frameDirty[sub]) { frameDirty[sub] = false; reloadFrame(sub); }
     Object.keys(SUB_META).forEach(function (k) {
       $(SUB_META[k].frame).hidden = (k !== sub);
     });
@@ -862,6 +969,138 @@
 
   /* ================= 更新日志 ================= */
   var CHANGELOGS = [
+    {
+      build: 57,
+      title: "英语「关于」页版本号改由发布决定",
+      items: [
+        "版本号格式改为三段「测试版 V1.0.0」：每次在第二个小数点后随机增加 1–9（1 和 9 都包含在内）",
+        "满十进位：第二个小数点后的数达到 10，就把它减 10、前面一位加 1，例如 V1.0.9 再增 3 → V1.1.2，显示不再是补零的三位数",
+        "改由发布决定：版本号只在发布新版本时增加一次，日常打开、刷新、重开都不再变化（原「每日首次打开自增」已取消）",
+        "老的本地版本号记录自动对齐：浏览器里存过的旧值（含以前按天自增出来的值、补零写法）在打开时统一覆盖成本次发布的版本，界面上不会再出现两套号码",
+        "关于页那行灰色小字同步改了说明：写清「只在发布时更新、日常不变、满十进位」",
+        "本次发布后显示「测试版 V1.0.7」；只改了版本号的取值与说明文案，英语题库、判分、错因、训练流程与其他四科页面一行未动"
+      ]
+    },
+    {
+      build: 56,
+      title: "自动刷题支持语文",
+      items: [
+        "语文也能自动刷了：自动刷题页现在随机到语文时会进入语文首页，自己挑专项与难度，点「开始练习」后按屏作答，每屏三题全部填完／选完再点「批改本组」，接着「下一组」，直到本批五十题做完并交卷",
+        "语文题库的答案原本打包在页面内部、外部拿不到，本次新增一份只读答案索引（chinese-answers.js，341KB），按「四个选项原文」或「题干原文」查标准答案，不题目库本身，不改变任何题目内容与判分",
+        "填空题按原文逐空写入，选择题按标准答案点对应选项；答案索引里覆盖了 1535 组选项组合与 307 条默写题干，实测连续四轮语文每轮 50 题全部答对，未识别 0 题",
+        "语文的做题记录本来就会写进同一份本地记录，左栏累计题数与学习记录会自动跟着变；语文答完一卷后工作台同样会把该科页面标记为待刷新，点进去看到的就是最新数据",
+        "顺手补上语文轮次的计数显示：以前只有理科和英语会把「累计作答／未识别」累加上去，语文跑完这两个数字还是 0",
+        "数学、物理、化学、英语四科与各科主页外观、题库、判分、错因流程一行未改"
+      ]
+    },
+    {
+      build: 55,
+      title: "做完题目，专项数据立刻同步",
+      items: [
+        "根因：上一版自动刷题是另开一个独立浏览器窗口，用的是另一份浏览器数据；题做完了，记录只进了「做题记录.txt」和那个窗口，你现在这个工作台里的累计题数当然不动",
+        "改法：自动刷题改成工作台自己的页面（auto-solve.html），就在你平时用的这个浏览器里跑，做的题、判的分、错因全部写进同一份数据，不再有「两边各存一份」的问题",
+        "同步也补上了：工作台每秒检查一次记录有没有变，一变就刷新左栏的学习记录，并把各科页面标记为「待刷新」；你点进那一科时单独重载它，进去看到的累计答题、正确率就是最新的，不用手动刷新整个页面",
+        "用法不变：桌面「自动刷题」快捷方式还是双击即用，打开的页面里能直接看到题目在被逐题作答，右上角可以随时停止；不必再装 Node，也不再弹第二个浏览器",
+        "顺手删掉上一版依赖 Node 的两个脚本（auto-solve.js、auto-solve-inject.js），减少冗余，页面内跑的逻辑与它们等价：数学／物理／化学按「专项 × 难度」取题库，英语取六个专项的题库，逐题比题干与四个选项",
+        "各科题库、判分、错因、训练流程与页面外观依旧一行未改，只补了「记录变化后刷新各科页面」这一处"
+      ]
+    },
+    {
+      build: 54,
+      title: "新增自动刷题程序（桌面快捷方式）",
+      items: [
+        "新增「自动刷题.bat」：双击后自动启动记录服务与浏览器，随机挑一科、随机挑一个专项和难度，从第一题连答到本批结束并自动提交，全程不用手点",
+        "五科里的数学、物理、化学、英语都已实测跑通：数学 50/50、物理 50/50、化学 50/50、英语全程 100%，作答全部写入「做题记录.txt」，与手动刷题产生的记录完全一样",
+        "答案来自各科自己的题库：数学、物理、化学按「专项 × 难度」把惰性生成的题目全部取出来建索引，英语直接取 vocabulary／grammar／dialogue／cloze／reading／fill 六个专项的题库，逐题对题干与四个选项，不写死答案、也不猜",
+        "英语因为做题做到只剩 5 道会自动续题，一轮会把这个专项×难度的题从头做到尾（几百道），交上去的全是已作答的题，不会出现「未作答」拖低正确率",
+        "桌面上生成了「自动刷题」快捷方式，双击即可；想中途停就关掉那个黑窗口。想限定跑几轮，可在命令行执行「自动刷题.bat 3」",
+        "这一轮只加工具，五科的题库、判分、错因、训练流程与页面外观一行未改"
+      ]
+    },
+    {
+      build: 53,
+      title: "五科统一 50 道一批 · 剩 5 道自动续题",
+      items: [
+        "取消小分组：数学、物理、化学原来每组只抽 10 道，英语固定 5 道，现在统一改成一次进 50 道；首页开始栏会直接写清「每次 50 道题（该范围共 N 道）」",
+        "剩 5 道自动续：做到本批只剩 5 道时，下一批题自动排进队列，不用退出重开；数学、物理、化学在每满 50 道处同时给出「继续下一批」和「提交并公布答案」两个按钮，想接着做就点继续，做到第 51、101 道照常往下走",
+        "英语是常驻的提交答卷按钮，续题后进度会从 50 变成 100、150，答到哪就交到哪；错因诊断与训练路线仍按实际作答的题来分析",
+        "提交只批改「做到当前这道为止」，不会再把你还没看到的后排题算成没作答；数学各专项每档只有 32 道，组卷时先取本档，不够 50 道会自动补同专项其它难度的题，所以数学一批是 64 道",
+        "语文原本就是 50 题一组（3 题一屏、共 17 屏），本轮未改它的内部取题逻辑，避免动到那套打包好的页面；其余题库、判分、错因规则与学习记录一行未改"
+      ]
+    },
+    {
+      build: 52,
+      title: "修掉离线版打开就 404 的问题",
+      items: [
+        "根因一：文件夹从 coding 挪到「软件」之后，旧目录里启动的那个记录服务还在后台占着 5178 端口，它已经找不到被挪走的文件，所以整站一访问就是 404。现已结束这个残留进程，并让「启动工作台.bat」在启动前先清理占用 5178 的旧服务，以后挪文件夹也不会再撞上",
+        "根因二：语文页里有 303 条自定义字体声明，指向一个从来没有随包发出去的 fonts 目录，页面一打开就发 303 个字体请求、全部 404。现已把失效声明整段移除",
+        "字体外观不变：这些字体文件本来就不存在，浏览器一直在用系统字体回退显示，这次只是不再发出那批注定失败的请求，文字观感与之前完全一致",
+        "语文页体积从 2.66 MB 降到 2.24 MB，解析与首次渲染更快；各科题库、判分、错因、训练与记录逻辑一行未改"
+      ]
+    },
+    {
+      build: 51,
+      title: "删掉各科页面里的「切换到某科」按钮",
+      items: [
+        "语文页关于页里的「切换到数学」按钮整块移除：这个按钮原来点「是」会跳到工作台首页（index.html），看到的是主界面加旧的语文／数学首页外观，现在不会再出现",
+        "语文页右上角那个悬浮的设置齿轮一并移除：它的菜单里只有「切换到数学」「切换到英语」两项，跳的还是线上旧地址，留着只会误触",
+        "英语页设置菜单里的「切换到语文」「切换到数学」两项删除，菜单只剩「关于」；数学、物理、化学三页本来就没有这类切换按钮，未动",
+        "换科目请回工作台左栏点对应科目，五个入口一直可用；本次只删按钮，各科题库、判分、错因、训练与记录逻辑一行未改"
+      ]
+    },
+    {
+      build: 50,
+      title: "语文主页改为数学风格版式",
+      items: [
+        "语文主页按数学主页的版式重排：左上角窄标签「语文 · 专项练习」、左对齐的大抬头卡片、四格统计条（题库题目／累计答题／总正确率／已练专项），下面用「1 · 选择专项」「2 · 选择难度」编号分区，不再是原来居中的淡蓝大横幅",
+        "专项卡片换成数学同款：44 px 玻璃质感图标框（彩色浅底 + 白色高光扫过 + 错峰浮动）、专项名、涵盖考点、以及「300 道题 · 3 个难度」计数行；选中状态是蓝边框加浅蓝底，悬停上浮并轻摆图标",
+        "难度卡片换成数学同款：顶部彩色胶囊（打底／提升／冲刺）、档位名、说明，底部三段难度条带波形呼吸；选中时胶囊有高光流动、卡片换成对应色浅底",
+        "开始栏与按钮沿用数学样式：吸底白卡显示「已选：某专项 · 某难度，本组前 50 题」，开始练习按钮带呼吸光影，未选专项时置灰不可点",
+        "原来的「为什么选择我们」保留内容，改为「3 · 为什么这么练」分区，六条说明换成统一浅色卡片；整页底色与数学一致改为暖纸白，顶栏同步",
+        "功能未改：六个专项、三档难度、前 50 题的分组、判分与红笔错因、针对性训练、学习记录全部走原来的逻辑，只换外观；数学／物理／化学三科与工作台外壳未动"
+      ]
+    },
+    {
+      build: 49,
+      title: "新增中考化学专项练习",
+      items: [
+        "左栏新增「中考化学专项练习」入口，图标是锥形瓶图形，配色走紫色系，与数学蓝、语文琥珀、英语绿、物理深蓝并列；学习记录新增第五格「化学」，累计题数一并统计",
+        "八个专项按初中化学知识点划分：元素与化学用语、物质构成与微粒、化学方程式与守恒、空气氧气与燃烧、水与溶液、金属与金属材料、酸碱盐与 pH、化学实验与安全，每档难度都是基础／进阶／综合／压轴四档",
+        "每专项每档 500 道题，合计 16000 道：采用「模板＋参数化」出题，质量、浓度、纯度、系数全部由代码取区间随机生成，正确答案与解题过程由同一套公式算出，题干不重复、答案自洽",
+        "错因细到某一步：离子电荷写成「离子符号与电荷错误」、化学式代错写成「化学式与化合价错误」、方程式没配平写成「方程式书写与配平错误」，不会给「元素这节都不会」这种结论",
+        "错题按错因分流不同路线：化学式错→先补化合价再回基础题；配平错→四步检查法专练；电荷错→先练离子符号；安全规范漏→专练带安全条件的题；条件漏→变式题逼自己圈条件，不是所有错题都进同一条流程",
+        "错因、涉及知识点与后续训练情况都会记进本地记录（做题记录.txt），左栏学习记录与操作记录同步统计；网页版与离线版文件完全同步，线上未发布",
+        "其余未动：数学／语文／英语／物理四科的题库、判分、错因与训练规则、左栏样式与图标、记录写盘逻辑全部保持原样"
+      ]
+    },    {
+      build: 48,
+      title: "语文页图标美化与动效",
+      items: [
+        "语文页页头「题」字换成书本图形",
+        "六个专项由书、月、典、文、T、A 改成线描图形：卷面书写、月与星、竹简、文稿页、田字格、批改勾叉",
+        "图标加了玻璃高光、错峰浮动、缓慢呼吸投影；悬停时上浮放大并轻微摆动，动效与数学物理两页同一套"
+      ]
+    },    {
+      build: 47,
+      title: "物理页专项图标改为图形",
+      items: [
+        "物理页页头「物」字改成闪电图形，「关于本模块」徽标同步换成闪电",
+        "八个专项由首字改成线描图形：电路电池、电阻折线、安全盾牌、受力箭头、压强箭头与水波、杠杆与支点、温度计、声波喇叭",
+        "图形沿用数学页的画法与配色，随专项主色变化；题库、判分、错因与记录逻辑未动"
+      ]
+    },    {
+      build: 46,
+      title: "专项图标全部改为图形，并防止旧缓存",
+      items: [
+        "数学页八个专项、页头标记早已是线描图形，「关于本模块」里遗留的「数」字也换成 Σ 图形",
+        "子页加载加上版本参数，更新后不会再读到浏览器里的旧页面",
+        "如果你仍看到文字图标，说明开着更新前的标签页，关掉重新双击「启动工作台.bat」即可"
+      ]
+    },  { b: 45, d: "", t: "直接双击 index.html 改为弹出启动提示 · 不再进入主程序", tags: ["fix", "new"], items: ["直接双击 index.html 打开时，页面不再显示工作台，只弹出一张提示卡：「请从启动工作台.bat 进入」，并列出三步操作（打开文件夹 → 双击 启动工作台.bat → 浏览器自动打开后正常做题）", "这样做是因为直接双击打开时浏览器不允许页面写文件，做题记录只能留在浏览器里，一清缓存就没了；从 bat 进入才有本地服务把记录写进 做题记录.txt", "判断方式看打开地址：file:// 双击打开走提示页，从 bat 打开的 http://127.0.0.1:5178 正常进入主程序，两边都不影响各科做题与记录", "从 bat 进入时界面、记录文件、四科入口一切照旧，提示页只是一层静态说明，不写数据、不连服务", "其余未动：题库、判分与错因规则、学习记录与写盘逻辑、左栏与图标、视觉与动效都保持原样"] },
+  { b: 44, d: "", t: "数学主页图标换成图形 · 页头改为 Σ 标记", tags: ["improve"], items: ["页头左上角原来只是一个「数」字，现在换成 Σ 线描标记，和占位方块一起做呼吸浮动与高光扫过", "八个专项图标逐个换成与知识点对应的线描图：实数与运算是一条数轴配 ± 号、整式与因式分解是两个括号夹乘号、方程与不等式是等号配不等号、函数与图象是坐标轴加一条曲线、三角形与全等是带等长标记的三角形、四边形与圆是方与圆相套、相似与锐角三角函数是带弧度的锐角、统计与概率是递升的柱状图", "图标颜色跟着每个专项的主色走（currentColor），悬停放大、扫光、选中描边等动效全部保留；图标是内联 SVG，不依赖外部图片，离线双击也正常显示", "物理页这一轮没有改动，仍保留原来的「物」字标记与文字图标", "其余未动：题库与题量、判分与错因规则、训练路线、学习记录与写盘、左栏与整体配色"] },
+  { b: 43, d: "", t: "数学 / 物理主页图标美化 · 加入呼吸与流光动效", tags: ["improve"], items: ["专项图标改成玻璃质感：一层斜向高光 + 一圈内侧细描边 + 按本专项配色投出的柔和投影，图标里的字加粗放大到 19px，压在光效之上不会被冲淡", "每个图标都有很慢的上下浮动，八张卡片的节奏错开；每隔几秒有一道高光从左往右扫过图标，悬停时图标会轻抬放大并微微倾斜，选中项多一圈白色描边", "难度胶囊补上了底色：原来文字是白色而底色缺失，四档标签几乎是白字白底看不见；现在按档次上色（基础绿 / 进阶橙 / 综合红 / 压轴蓝）并带同色投影，选中档加一道流动高光", "难度进度条改成波浪呼吸，选中档的格子依次亮一下；统计卡悬停轻抬，页头「数 / 物」标记缓慢浮动并有高光扫过，首页大抬头背后加了一团很淡的游动柔光", "「开始练习」按钮加了呼吸光影，鼠标悬停时暂停呼吸；动效只用位移与透明度，不触发布局重排；系统开启「减少动态效果」时自动关闭", "其余未动：两科题库、判分与错因规则、训练路线、学习记录、左栏与页头结构、配色体系都保持原样"] },
+  { b: 42, d: "", t: "数学主页标题改回原来的说法", tags: ["fix"], items: ["数学主页的大标题原来和物理一字不差（都是「做题，然后弄清楚错在哪一步」），现在改回数学模块原来的「中考数学专项训练」，物理保持原样不动", "顺手修掉数学页说明文字里混进来的物理例子：原来写「漏了电路安全就先补安全限制」，数学里没有电路，改为「漏了取值范围与分类讨论就先补条件检验」，句子结构与篇幅不变", "其余未动：两科题库、判分与错因规则、训练路线、学习记录、左栏与页头样式都保持原样"] },
+  { b: 41, d: "", t: "做题记录写入修复 · 界面上直接看到记录文件有没有写成功", tags: ["fix"], items: ["修复「做完题目，做题记录.txt 里却没有数据」：服务端在记录为空时会把文件的记录区写成一个空值，之后页面又拿这个坏文件去合并，结果文件里永远只有空壳；现在空记录只写成「还没有记录」，已有记录也不会被一次空提交抹掉", "操作记录上方新增一行状态：「记录文件：已写入 做题记录.txt（N 条记录）」是绿色表示写成功；显示「记录文件：未连接」说明当前是直接双击 index.html 打开的，双击文件夹里的「启动工作台.bat」才有自动写文件", "写入改为能拿到返回结果的方式，写成功/失败当场可见；连接断了（比如误关了那个最小化窗口）每 15 秒自动重试，一恢复就把当前记录补写进文件", "直接用 file:// 双击 index.html 时，四科页面之间共不到一份存储，以前做完题父页面拿不到记录、左栏和文件都是空的；现在由父页面按各科上报补登记，左栏统计与「导出记录」照常可用（写文件仍需走 bat）", "其余未动：四科题库、错因诊断与训练规则、记录导入导出与同步备份、左栏样式与图标、界面布局都保持原样"] },
   { b: 40, d: "", t: "做题记录写入本地文件 · 文件夹根目录新增「做题记录.txt」", tags: ["new"], items: ["新增「启动工作台.bat」与 server.js：双击 bat 启动后，工作台跑在 http://127.0.0.1:5178，做题记录会自动写进本文件夹根目录的「做题记录.txt」，浏览器数据被清也不会被一起删掉", "txt 里是逐条记录（时间、谁做的、科目、专项与难度、错因、题量），末尾带合计与按学科统计；同时存一份「做题记录_备份.json」用于自动补回", "打开页面时如果浏览器里的记录比文件里的少，会自动从文件补回并提示补回几条；直接用 file:// 双击 index.html 仍然能用，只是不写文件", "本地服务会让四科页面同源，语文页的练习档案也能正常保存了；记录服务只在 127.0.0.1 本机监听，不对外网开放", "其余未动：四科题库、错因诊断与训练规则、学习记录与统计、导入导出与同步备份、左栏样式与图标都保持原样"] },
   { b: 39, d: "", t: "修复语文页打开空白 · 内嵌页改本地路径并补存储兜底", tags: ["fix"], items: ["语文页原先指向一个已经失效的线上地址（现在返回 404），所以第一下点进去就是白的；现改为读取本地的 chinese.html，与数学、物理两页一致", "更深一层的原因是：本地双击打开（file://）时，浏览器把内嵌的语文页当成独立来源，页面一读本地存储就抛错，整个界面停在那里；现在加了一层存储兜底，读不到存储时改用内存顶上，页面照常渲染、做题与判分都正常", "英语页也一起从失效的线上地址改回本地 index1.html，两科题库本来就随工程一起分发，断网也能做", "兜底只在浏览器禁止本地存储时启用；线上部署走同源，记录照旧持久保存。本地双击模式下语文页的练习档案只保留在本次打开期间，答题数仍由主页统计汇总", "其余未动：四科题库、错因诊断与训练规则、学习记录与统计、导入导出与备份、左栏样式与图标都保持原样"] },
     { b: 38, d: "", t: "数学题库重构 · 四档难度真正分层", tags: ["improve"], items: ["原来的数学是三档题混着抽，难度只体现在题量上；现在 8 个专项 × 4 档难度重新出题，每档的题目结构本身不同：基础是一步套定义或公式（整数、口算能算完），进阶要两步推理（先求中间量或先化简再代入），综合是跨知识点的实际情境（要自己列式），压轴含参数与分类讨论（解完还要检验取舍）","8 个专项：实数与运算、整式与因式分解、方程与不等式、函数与图象、三角形与全等、四边形与圆、相似与锐角三角函数、统计与概率；每个专项每档难度各 32 道，共 1024 道，题干不重复","每题 4 个选项，错误项按真实错法设计：符号没去干净、公式记反、分类讨论不全、范围和单位没检验、图象看错斜率或截距，点错会直接说清错在第几步","数学入口改为工作站内的页面（math.html），不再跳外部地址，离线版也能直接打开；数学答题数仍计入左栏学习记录第一格","其余未动：语文、英语、物理的题库与入口、错因训练规则、记录导入导出与同步备份都保持原样"] },
@@ -903,6 +1142,16 @@
     { b: 2, d: "2026-10-24", t: "合并版动图适配", tags: ["new"], items: ["为合并版工作台重新设计科技感动图，配合浅色主题"] },
     { b: 1, d: "2026-10-24", t: "三科合并上线", tags: ["new"], items: ["整合中考数学 / 中考语文 / 中考英语三套专项练习为统一工作台", "新增 5 秒科技感动图（数学符号 · 语文诗词 · 英语字母）", "新增学习记录与操作记录板块，练习数据保存在当前浏览器"] },
   ];
+  /* 日志条目字段兼容：老条目写 b/t/d/tags，近几版写成 build/title/items，统一成渲染用的 b/t */
+  (function () {
+    for (var i = 0; i < CHANGELOGS.length; i++) {
+      var c = CHANGELOGS[i];
+      if (c.b == null) c.b = c.build;
+      if (c.t == null) c.t = c.title || "";
+      if (c.d == null) c.d = "";
+      if (!c.tags || !c.tags.length) c.tags = ["new"];
+    }
+  })();
   function renderChangelog() {
     var list = $("changelogList");
     if (!list) return;
@@ -1047,16 +1296,47 @@
    * 直接用 file:// 双击 index.html 时推不出去，静默跳过，其余功能不受影响。 */
   var K_LOCAL_API = "http://127.0.0.1:5178";
   var localSvcOk = null;   /* null=还没试过，true=记录服务在跑，false=没开 */
+  function setRecFileStatus(kind, count) {
+    var el = $("recFile");
+    if (!el) return;
+    if (kind === "ok") {
+      el.className = "rec-file ok";
+      el.textContent = "记录文件：已写入 做题记录.txt（" + (count || 0) + " 条记录）";
+    } else if (kind === "wait") {
+      el.className = "rec-file";
+      el.textContent = "记录文件：正在连接本地服务…";
+    } else {
+      el.className = "rec-file bad";
+      el.textContent = "记录文件：未连接。双击文件夹里的「启动工作台.bat」打开，才会自动写文件。";
+    }
+  }
   function syncRecordsToDisk() {
     var body = JSON.stringify({ app: "zkcz", savedAt: new Date().toISOString(), records: loadJSON(K_REC, []) });
     try {
-      if (navigator.sendBeacon && navigator.sendBeacon(K_LOCAL_API + "/api/records", new Blob([body], { type: "text/plain;charset=UTF-8" }))) return;
-    } catch (e) {}
-    try {
       fetch(K_LOCAL_API + "/api/records", {
-        method: "POST", mode: "no-cors", cache: "no-store",
+        method: "POST", cache: "no-store",
         headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: body
-      })["catch"](function () {});
+      }).then(function (r) {
+        if (!r.ok) throw new Error("bad status");
+        return r.json();
+      }).then(function (o) {
+        localSvcOk = true;
+        setRecFileStatus("ok", o && o.count);
+        refreshBackupHint();
+      })["catch"](function () {
+        localSvcOk = false;
+        setRecFileStatus("bad");
+        refreshBackupHint();
+      });
+    } catch (e) {
+      localSvcOk = false;
+      setRecFileStatus("bad");
+    }
+  }
+  function beaconRecordsToDisk() {
+    var body = JSON.stringify({ app: "zkcz", savedAt: new Date().toISOString(), records: loadJSON(K_REC, []) });
+    try {
+      if (navigator.sendBeacon) navigator.sendBeacon(K_LOCAL_API + "/api/records", new Blob([body], { type: "text/plain;charset=UTF-8" }));
     } catch (e) {}
   }
   var localRestoreTried = false;
@@ -1295,8 +1575,8 @@
   }
 
   /* 离开页面或切到后台时再推一次，避免最后一次改动没写进文件 */
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") syncRecordsToDisk(); });
-  window.addEventListener("beforeunload", function () { syncRecordsToDisk(); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") beaconRecordsToDisk(); });
+  window.addEventListener("beforeunload", function () { beaconRecordsToDisk(); });
 
   window.addEventListener("message", function (ev) {
     var d = ev.data;
@@ -1305,6 +1585,14 @@
     if (!meta || !d.type || !d.count) return;
     /* 记录已由子应用直接写入本地存储（zkcz_oprecords），主入口只负责刷新界面，
      * 不再重复写入，避免每次做题后左栏数据与操作记录重复递增 */
+    /* 例外：直接双击 index.html（file://）时每个 iframe 是独立存储，父页面读不到
+     * 子应用的写入，只能按上报内容自己补写一条，否则这次练习会彻底没有记录 */
+    if (location.protocol === "file:" && meta.name) {
+      addRecord({
+        who: whoName(), sub: meta.name, type: d.type,
+        count: d.count, ts: d.ts || Date.now()
+      });
+    }
     renderRecords(true);
     renderLearnStats();
     backupRecords();
@@ -1320,6 +1608,9 @@
   /* 打开时先把当前记录写一次进本地文件，避免「有记录但文件还没生成」 */
   syncRecordsToDisk();
 
+  /* 本地记录服务重连：断开时每 15 秒重试一次，连上就顺手补写当前记录 */
+  setInterval(function () { if (localSvcOk !== true) syncRecordsToDisk(); }, 15000);
+
   /* 轮询兜底：子应用直接写入共享记录时也能即时渲染（与 message 通道互补） */
   (function () {
     var lastTs = -1;
@@ -1328,7 +1619,7 @@
       try {
         var _ls = loadJSON(K_REC, []);
         var cur = _ls.length ? _ls[_ls.length - 1].ts : -1;
-        if (cur !== lastTs) { lastTs = cur; renderRecords(true); renderLearnStats(); backupRecords(); syncRecordsToDisk(); }
+        if (cur !== lastTs) { lastTs = cur; renderRecords(true); renderLearnStats(); backupRecords(); syncRecordsToDisk(); markFramesDirty(); }
       } catch (e) {}
     }, 1000);
   })();
@@ -1539,7 +1830,12 @@
     ctx.shadowBlur = 0;
     ctx.font = "600 12px 'Microsoft YaHei','Segoe UI',sans-serif";
     ctx.fillStyle = "rgba(71,85,105,.70)";
-    ctx.fillText("数学 · 语文 · 英语", 0, 20);
+    var subTxt = "数学 · 语文 · 英语 · 物理 · 化学";
+    var subMaxW = R * 1.62, subW = ctx.measureText(subTxt).width;
+    if (subW > subMaxW) {
+      ctx.font = "600 " + Math.max(9, 12 * subMaxW / subW).toFixed(1) + "px 'Microsoft YaHei','Segoe UI',sans-serif";
+    }
+    ctx.fillText(subTxt, 0, 20);
     ctx.restore();
 
     /* 角落小型状态：5 秒周期刻度 */

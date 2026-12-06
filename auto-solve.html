@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>自动刷题 · Deng-Yx Workstation</title>
+<style>
+  :root { --ink:#132a4a; --ink2:#4a6484; --line:#dbe6f5; --blue:#2b5fa8; --blue2:#4b8ddb; --bg:#f3f7fd; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; }
+  .wrap { max-width:1180px; margin:0 auto; padding:22px 22px 40px; }
+  .head { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .mark { width:44px; height:44px; border-radius:13px; background:linear-gradient(140deg,#2b5fa8,#5aa0ee); color:#fff; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:700; box-shadow:0 8px 18px rgba(43,95,168,.28); }
+  h1 { font-size:19px; margin:0; letter-spacing:.3px; }
+  .sub { font-size:12.5px; color:var(--ink2); margin-top:3px; }
+  .panel { margin-top:16px; background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px 16px; box-shadow:0 10px 26px rgba(28,66,120,.06); }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .chip { font-size:12.5px; padding:6px 11px; border-radius:999px; background:#eef5ff; color:#25518f; border:1px solid #d7e6fb; }
+  .chip b { font-weight:700; }
+  button { font-family:inherit; font-size:13.5px; padding:9px 18px; border-radius:10px; border:1px solid #cfdff2; background:#fff; color:#1f3f6b; cursor:pointer; }
+  button:hover { border-color:#9dc0e8; }
+  button.primary { background:linear-gradient(140deg,#2b5fa8,#4b8ddb); border-color:#2b5fa8; color:#fff; }
+  button.stop { background:#fff2f2; border-color:#f3c7c7; color:#a63a3a; }
+  .num { font-variant-numeric:tabular-nums; font-weight:700; color:#1b4a8c; }
+  .frame-box { margin-top:14px; background:#fff; border:1px solid var(--line); border-radius:16px; overflow:hidden; box-shadow:0 10px 26px rgba(28,66,120,.08); }
+  .frame-bar { display:flex; gap:12px; align-items:center; padding:9px 14px; border-bottom:1px solid var(--line); font-size:12.5px; color:var(--ink2); background:#f8fbff; }
+  .dot { width:8px; height:8px; border-radius:50%; background:#3fbf7f; box-shadow:0 0 0 3px rgba(63,191,127,.16); }
+  iframe { width:100%; height:640px; border:0; display:block; background:#fff; }
+  .log { margin-top:12px; background:#0f2035; color:#cfe2ff; border-radius:14px; padding:12px 14px; font-size:12.5px; line-height:1.75; max-height:190px; overflow:auto; font-family:Consolas,Menlo,monospace; }
+  .log div { white-space:pre-wrap; word-break:break-all; }
+  .note { margin-top:10px; font-size:12px; color:#7c8ea6; line-height:1.7; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="mark">Σ</div>
+    <div>
+      <h1>自动刷题</h1>
+      <div class="sub">随机科目 · 随机专项 · 随机难度，逐题作答并自动提交，记录直接写进你正在用的工作台</div>
+    </div>
+    <div style="margin-left:auto" class="row">
+      <button id="btnRun" class="primary">开始</button>
+      <button id="btnStop" class="stop">停止</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <span class="chip">当前科目 <b id="cSub">—</b></span>
+      <span class="chip">专项 <b id="cTopic">—</b></span>
+      <span class="chip">难度 <b id="cDiff">—</b></span>
+      <span class="chip">已完成 <b class="num" id="cRounds">0</b> 轮</span>
+      <span class="chip">累计作答 <b class="num" id="cQ">0</b> 题</span>
+      <span class="chip">未识别 <b class="num" id="cMiss">0</b> 题</span>
+    </div>
+    <div class="note">把窗口留着就行，页面会自己换科目一直做下去。想停下来点右上角「停止」，或直接关掉本页。</div>
+  </div>
+
+  <div class="frame-box">
+    <div class="frame-bar"><span class="dot"></span><span id="cState">待开始</span><span style="margin-left:auto" id="cClock">—</span></div>
+    <iframe id="sv" title="自动刷题演示窗口"></iframe>
+  </div>
+
+  <div class="log" id="log"></div>
+</div>
+
+<script src="chinese-answers.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var FRAME = document.getElementById("sv");
+  var logBox = document.getElementById("log");
+  var SUBJECTS = [
+    { id: "math", page: "math.html", name: "数学" },
+    { id: "physics", page: "physics.html", name: "物理" },
+    { id: "chemistry", page: "chemistry.html", name: "化学" },
+    { id: "english", page: "index1.html", name: "英语" },
+    { id: "chinese", page: "chinese.html", name: "语文" }
+  ];
+  var running = false, stopFlag = false, rounds = 0, totalQ = 0, totalMiss = 0;
+
+  function $(id) { return document.getElementById(id); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function norm(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim(); }
+  /* 去掉空白与常用标点，用于语文题目的宽松匹配 */
+  function loose(s) { return String(s == null ? "" : s).replace(/[\s\u3000，。、？！；：（）()【】《》""''·,.?!:;]/g, ""); }
+  function log(msg) {
+    var d = document.createElement("div");
+    d.textContent = "[" + new Date().toTimeString().slice(0, 8) + "] " + msg;
+    logBox.appendChild(d);
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+  function setState(t) { $("cState").textContent = t; }
+
+  /* 载入某一科的页面，等它真的渲染出来 */
+  function loadPage(page) {
+    return new Promise(function (resolve) {
+      var done = false;
+      function fin() { if (!done) { done = true; resolve(true); } }
+      FRAME.onload = function () { setTimeout(fin, 260); };
+      FRAME.src = page + "?v=auto" + Date.now();
+      setTimeout(fin, 12000);
+    });
+  }
+
+  async function waitFor(fn, timeout, step) {
+    var t = 0, s = step || 80;
+    while (t < (timeout || 6000)) {
+      var v = null;
+      try { v = fn(); } catch (e) { v = null; }
+      if (v) return v;
+      await sleep(s); t += s;
+    }
+    return null;
+  }
+
+  function visible(el) { return !!(el && el.offsetParent !== null); }
+
+  /* 等 iframe 真正换成目标页面的文档（防止拿到 about:blank 或旧文档，导致跨域报错） */
+  async function frameDoc(pageName) {
+    return await waitFor(function () {
+      try {
+        var d = FRAME.contentDocument;
+        if (!d || !d.URL || d.URL.indexOf(pageName) < 0) return null;
+        if (d.readyState && d.readyState !== "complete") return null;
+        return d;
+      } catch (e) { return null; }
+    }, 12000, 120);
+  }
+
+  /* 把「题干 + 四个选项」拼成一把钥匙，题库里查标准答案 */
+  function buildIndex(win, subjId, subject, diff, wide) {
+    var list = [];
+    try {
+      if (subject === "english") {
+        list = win.eval("(function(){var a=[];try{a=a.concat(Q_MC)}catch(e){};try{a=a.concat(Q_CLOZE)}catch(e){};try{a=a.concat(Q_READING)}catch(e){};return a})()") || [];
+      } else {
+        var G = win[subject === "math" ? "MATH" : subject === "physics" ? "PHY" : "CHM"];
+        if (!G) return {};
+        if (G.questions && G.questions.length) list = list.concat(G.questions);
+        if (typeof G.pool === "function") {
+          if (wide) {
+            /* 兜底：把本学科所有 专项 × 难度 都取出来（组卷会从别的档补题时用得上） */
+            (G.subjects || []).forEach(function (s) {
+              (G.diffs || []).forEach(function (d) {
+                try { list = list.concat(G.pool(s.id, d.lv) || []); } catch (e) {}
+              });
+            });
+          } else {
+            try { list = list.concat(G.pool(subjId, diff) || []); } catch (e) {}
+          }
+        }
+      }
+    } catch (e) {}
+    var map = {};
+    for (var i = 0; i < list.length; i++) {
+      var q = list[i];
+      var key = norm(q.stem || q.q) + "\u0001" + (q.opts || []).map(norm).join("\u0001");
+      if (map[key] == null) map[key] = q.ans;
+    }
+    map.__ready = true;
+    return map;
+  }
+
+  function optionTexts(optEls) {
+    return [].map.call(optEls, function (el) {
+      var t = el.querySelector(".opt-text") || el.querySelectorAll("span")[1] || el;
+      return norm(t.textContent);
+    });
+  }
+
+  function solveOne(doc, index) {
+    var box = doc.getElementById("quizBody") || doc.getElementById("view-quiz");
+    if (!box) return "no-box";
+    var stemEl = box.querySelector(".q-text");
+    var optEls = box.querySelectorAll(".option");
+    if (!stemEl || !optEls.length) return "no-question";
+    var key = norm(stemEl.textContent) + "\u0001" + optionTexts(optEls).join("\u0001");
+    var ans = index[key];
+    if (ans == null || ans < 0 || ans >= optEls.length) return "no-match";
+    optEls[ans].click();
+    return "ok";
+  }
+
+  /* 往受控 input 里写值（要触发 React 的 onChange） */
+  function setInput(el, val) {
+    var set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+    set.call(el, val);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  function btnByText(doc, re) {
+    var bs = doc.querySelectorAll("button");
+    for (var i = 0; i < bs.length; i++) { if (re.test(norm(bs[i].textContent))) return bs[i]; }
+    return null;
+  }
+
+  /* 语文：打包成单页的 React 应用，题库答案走 chinese-answers.js */
+  async function oneRoundChinese() {
+    var CN = window.CN_ANS || { choice: {}, stem: {}, fill: {} };
+    if (!CN.stemL) {
+      CN.stemL = {};
+      for (var sk in CN.stem) CN.stemL[loose(sk)] = CN.stem[sk];
+    }
+    $("cSub").textContent = "语文";
+    setState("载入 语文 页面…");
+    await loadPage("chinese.html");
+    var doc = await frameDoc("chinese.html");
+    if (!doc) return { err: "语文页面没有载入成功" };
+    var win = FRAME.contentWindow;
+    try { if (String(win.location.hash).indexOf("#/practice") === 0) { win.location.hash = "#/"; await sleep(700); } } catch (e) {}
+    await waitFor(function () { return doc.querySelectorAll(".cnh-subject").length; }, 9000);
+
+    var subs = doc.querySelectorAll(".cnh-subject"), diffs = doc.querySelectorAll(".cnh-diff");
+    if (!subs.length || !diffs.length) return { err: "语文首页没有专项卡片" };
+    var si = Math.floor(Math.random() * subs.length), di = Math.floor(Math.random() * diffs.length);
+    $("cTopic").textContent = norm(subs[si].textContent).slice(0, 8);
+    $("cDiff").textContent = norm(diffs[di].textContent).slice(0, 4);
+    subs[si].click(); await sleep(220);
+    doc.querySelectorAll(".cnh-diff")[di].click(); await sleep(260);
+
+    var startBtn = btnByText(doc, /开始练习/);
+    if (!startBtn) return { err: "语文找不到「开始练习」" };
+    startBtn.click();
+    var box = await waitFor(function () { return doc.querySelectorAll("div.rounded-lg.border.bg-card").length; }, 9000);
+    if (!box) return { err: "语文练习页没渲染出来" };
+
+    setState("正在答题 · 语文");
+    var answered = 0, miss = 0, guard = 0;
+    while (guard++ < 40) {
+      if (stopFlag) break;
+      var cards = doc.querySelectorAll("div.rounded-lg.border.bg-card");
+      if (!cards.length) break;
+
+      for (var c = 0; c < cards.length; c++) {
+        var card = cards[c];
+        var stemEl = null, kids = card.children;
+        for (var k = 0; k < kids.length; k++) { if (/leading-relaxed/.test(kids[k].className)) { stemEl = kids[k]; break; } }
+        var stem = norm(stemEl ? stemEl.textContent : "");
+
+        var ins = card.querySelectorAll("input:not([disabled])");
+        if (ins.length) {
+          var raw = CN.fill[stem];
+          if (raw == null) raw = (CN.fillL || {})[loose(stem)];
+          if (raw == null) { miss++; continue; }
+          var arr = String(raw).split("\u0001");
+          for (var n = 0; n < ins.length; n++) { setInput(ins[n], arr[n] == null ? "" : arr[n]); answered++; }
+          continue;
+        }
+
+        var opts = [], all = card.querySelectorAll("button");
+        for (var b = 0; b < all.length; b++) { if (/items-start/.test(all[b].className)) opts.push(all[b]); }
+        if (!opts.length) continue;
+        var texts = [], letters = [];
+        for (var o = 0; o < opts.length; o++) {
+          var tx = norm(opts[o].textContent);
+          letters.push(tx.charAt(0));
+          texts.push(tx.slice(1).replace(/^[\s．.、:：)）]+/, "").trim());
+        }
+        var letter = CN.choice[texts.join("\u0001")];
+        if (letter == null) letter = (CN.choiceL || {})[texts.map(loose).join("|")];
+        if (letter == null) letter = CN.stem[stem];
+        if (letter == null) letter = (CN.stemL || {})[loose(stem)];
+        var pick = letter == null ? -1 : letters.indexOf(letter);
+        if (pick < 0) { miss++; continue; }
+        opts[pick].click(); answered++;
+      }
+
+      await sleep(280);
+      var grade = btnByText(doc, /批改本组/);
+      if (grade) { grade.click(); await sleep(650); }
+      var nextGroup = btnByText(doc, /下一组/);
+      if (nextGroup) { nextGroup.click(); await sleep(750); continue; }
+      break;
+    }
+
+    /* 最后一组批改完，看看有没有收尾按钮 */
+    var fin = btnByText(doc, /交卷|提交|查看结果|完成|下结论/);
+    if (fin) { fin.click(); await sleep(900); }
+    await sleep(400);
+    totalQ += answered; totalMiss += miss;
+    $("cQ").textContent = totalQ; $("cMiss").textContent = totalMiss;
+    var summary = norm(doc.body.innerText).match(/得分[^\n]{0,20}|正确率[^\n]{0,16}/);
+    return { answered: answered, miss: miss, summary: summary ? summary[0] : "(已完成本批)", name: "语文" };
+  }
+
+  /* 做完一轮：随机科目 / 专项 / 难度 → 一路答到本批结束 → 提交 → 读成绩 */
+  async function oneRound() {
+    var s = SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)];
+    $("cSub").textContent = s.name;
+    setState("载入 " + s.name + " 页面…");
+    if (s.id === "chinese") return await oneRoundChinese();
+    await loadPage(s.page);
+    var doc = await frameDoc(s.page);
+    if (!doc) return { err: s.name + "页面没有载入成功" };
+    var win = FRAME.contentWindow;
+    try { win.confirm = function () { return true; }; } catch (e) {}
+
+    var subCards = doc.querySelectorAll(".subject-card");
+    var diffCards = doc.querySelectorAll(".diff-card");
+    if (!subCards.length || !diffCards.length) return { err: "首页没有专项卡片" };
+
+    var subjCard = subCards[Math.floor(Math.random() * subCards.length)];
+    var diffCard = diffCards[Math.floor(Math.random() * diffCards.length)];
+    var subjId = subjCard.getAttribute("data-sub") || subjCard.getAttribute("data-subject") || "";
+    var diffId = diffCard.getAttribute("data-lv") || diffCard.getAttribute("data-diff") || "";
+    $("cTopic").textContent = norm(subjCard.textContent).slice(0, 14) || "—";
+    $("cDiff").textContent = norm(diffCard.textContent).slice(0, 6) || "—";
+
+    subjCard.click();
+    await sleep(160);
+    diffCard.click();
+    await sleep(220);
+
+    var start = doc.getElementById("btnStart") || doc.getElementById("btnStartTop");
+    if (!start || start.disabled) return { err: "开始按钮不可用" };
+    start.click();
+    await sleep(420);
+
+    setState("正在答题 · " + s.name);
+    var index = buildIndex(win, subjId, s.id, diffId);
+
+    var answered = 0, miss = 0, guard = 0, widened = false;
+    var isEn = s.id === "english";
+    while (guard++ < 900) {
+      if (stopFlag) break;
+      if (visible(doc.getElementById("view-result"))) break;
+      var st = solveOne(doc, index);
+      if (st === "no-match" && !widened) {
+        /* 本档题库里没匹配上：把整科题库都翻一遍再试一次 */
+        widened = true;
+        index = buildIndex(win, subjId, s.id, diffId, true);
+        st = solveOne(doc, index);
+      }
+      if (st === "ok") { answered++; } else if (st === "no-match" || st === "no-question" || st === "no-box") { miss++; }
+      await sleep(28);
+
+      if (isEn) {
+        var nb = doc.getElementById("btnNext");
+        if (nb && !nb.disabled) { nb.click(); await sleep(30); continue; }
+        var sb = doc.getElementById("btnSubmitQuiz");
+        if (sb) {
+          sb.click(); await sleep(280);
+          var okB = doc.getElementById("modalOk"), mask = doc.getElementById("modalMask");
+          if (okB && mask && !mask.hidden) okB.click();
+          await sleep(520);
+        }
+        break;
+      }
+
+      var submit = doc.getElementById("btnSubmit");
+      var next = doc.getElementById("btnNext");
+      if (submit && next && /继续/.test(next.textContent)) { submit.click(); await sleep(480); break; }
+      if (submit && !next) { submit.click(); await sleep(480); break; }
+      if (next) { next.click(); await sleep(30); continue; }
+      break;
+    }
+
+    await sleep(420);
+    var res = doc.getElementById("view-result");
+    var summary = res && visible(res) ? norm(res.innerText).slice(0, 60) : "(未取到结果)";
+    totalQ += answered; totalMiss += miss;
+    $("cQ").textContent = totalQ;
+    $("cMiss").textContent = totalMiss;
+    return { answered: answered, miss: miss, summary: summary, name: s.name };
+  }
+
+  /* 每轮结束后把记录推进本地文件（做题记录.txt），浏览器里的记录子页面自己已经写好 */
+  function pushRecords() {
+    try {
+      var raw = localStorage.getItem("zkcz_oprecords") || "[]";
+      var body = JSON.stringify({ app: "zkcz", savedAt: new Date().toISOString(), records: JSON.parse(raw) });
+      fetch("http://127.0.0.1:5178/api/records", {
+        method: "POST", cache: "no-store",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: body
+      })["catch"](function () {});
+    } catch (e) {}
+  }
+
+  async function loop() {
+    running = true; stopFlag = false;
+    $("btnRun").disabled = true;
+    while (!stopFlag) {
+      try {
+        var r = await oneRound();
+        if (r && r.err) { log("这一轮没跑起来：" + r.err); await sleep(1200); continue; }
+        rounds++; $("cRounds").textContent = rounds;
+        log("第 " + rounds + " 轮 · " + r.name + " → 答 " + r.answered + " 题，未识别 " + r.miss + " 题 · " + r.summary);
+        pushRecords();
+      } catch (e) {
+        log("这一轮出错：" + (e && e.message));
+      }
+      setState("轮次间隔…");
+      $("cClock").textContent = new Date().toLocaleTimeString();
+      await sleep(700);
+    }
+    running = false;
+    $("btnRun").disabled = false;
+    setState(stopFlag ? "已停止" : "已结束");
+    log("已停止，共 " + rounds + " 轮 / " + totalQ + " 题。");
+  }
+
+  $("btnRun").addEventListener("click", function () { if (!running) loop(); });
+  $("btnStop").addEventListener("click", function () { stopFlag = true; setState("正在停止…"); });
+  window.addEventListener("beforeunload", function () { stopFlag = true; });
+  log("准备就绪：点右上角「开始」，或者直接等它自己开始。");
+  setTimeout(function () { if (!running) loop(); }, 500);
+})();
+</script>
+</body>
+</html>

@@ -73,11 +73,13 @@ function Read-Merged {
 }
 function Merge-All($a, $b) {
   $all = New-Object System.Collections.ArrayList
-  $seen = @{}
-  foreach ($r in @($a) + @($b)) { [void]$all.Add($r) }
-  $clean = Sanitize $all
-  $sorted = $clean | Sort-Object -Property ts
-  return @($sorted)
+  foreach ($r in @($a)) { if ($null -ne $r) { [void]$all.Add($r) } }
+  foreach ($r in @($b)) { if ($null -ne $r) { [void]$all.Add($r) } }
+  $clean = @(Sanitize $all)
+  $clean = @($clean | Where-Object { $null -ne $_ })
+  $sorted = @($clean | Sort-Object -Property ts)
+  $sorted = @($sorted | Where-Object { $null -ne $_ })
+  return ,$sorted
 }
 function Get-Subject([string]$sub) {
   if ($sub -like "*数学*") { return "数学" }
@@ -122,10 +124,12 @@ function Build-Txt($records) {
   return $sb.ToString()
 }
 function Save-Records($records) {
-  $txt = Build-Txt $records
+  $list = @()
+  foreach ($r in @($records)) { if ($null -ne $r) { $list += $r } }
+  $txt = Build-Txt $list
   $enc = New-Object System.Text.UTF8Encoding($false)
   [System.IO.File]::WriteAllText($txtPath, $txt, $enc)
-  $obj = [pscustomobject]@{ app = "zkcz"; ver = 1; savedAt = (Get-Stamp (Get-Date)); records = @($records) }
+  $obj = [pscustomobject]@{ app = "zkcz"; ver = 1; savedAt = (Get-Stamp (Get-Date)); records = @($list) }
   [System.IO.File]::WriteAllText($jsonPath, ($obj | ConvertTo-Json -Depth 6), $enc)
 }
 

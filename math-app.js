@@ -14,6 +14,18 @@
   var PROFILE_KEY = "zkcz_math_profile_v1";
   var R_SUB = "real";
 
+  /* 各专项图标：线性 SVG，颜色跟随卡片主色（currentColor） */
+  var SUB_ICONS = {
+    real: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 16.5h18"/><path d="M7 16.5v4M12 16.5v4M17 16.5v4"/><path d="M8 5.5v5M5.5 8h5"/><path d="M14 8h4.5"/></svg>',
+    algebra: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7.4 4.4c-2.2 3.2-2.2 12 0 15.2"/><path d="M16.6 4.4c2.2 3.2 2.2 12 0 15.2"/><path d="M10.3 10.4l3.4 3.4M13.7 10.4l-3.4 3.4"/></svg>',
+    equation: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 9.1h7.4M3.4 13.5h7.4"/><path d="M20.6 7.2l-7.4 4.1 7.4 4.1"/></svg>',
+    function: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5v17h17"/><path d="M6.5 16.5c2.6-1.2 3.4-5.4 6-6.6 2-1 3.6-.4 5-2"/></svg>',
+    triangle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 4.6L20.6 18.8H3.4z"/><path d="M9.4 12.4v2.6M14.6 12.4v2.6"/></svg>',
+    quad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3.2" y="6.6" width="10.4" height="10.4" rx="1.4"/><circle cx="16.4" cy="12" r="4.6"/></svg>',
+    similar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 19.4h18"/><path d="M3.4 19.4L17.6 5.6"/><path d="M11.2 19.4a8 8 0 0 0-1.9-5.4"/></svg>',
+    stat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.6 20.4h17"/><path d="M6.6 20.4v-5.6M11 20.4V10M15.4 20.4v-8.4M19.8 20.4V6.6"/></svg>',
+  };
+
   var S = { sub: SUBS.length ? SUBS[0].id : "real", lv: 1, quiz: null, result: null, train: null, stageIdx: 0, trainCtx: null };
   var P = loadProfile();
 
@@ -144,8 +156,8 @@
 
     var html = '';
     html += '<div class="eyebrow">数学 · 专项练习</div>';
-    html += '<div class="hero phy-hero"><div class="hero-text"><h2>做题，然后弄清楚错在哪一步</h2>';
-    html += '<p class="hero-desc">按知识点选专项、按 4 档难度选起点。提交后公布完整答案与解题过程，再根据你具体的错因安排不同路线：漏条件就练带干扰条件的变式题，概念混了就做概念对比，漏了电路安全就先补安全限制。</p></div></div>';
+    html += '<div class="hero phy-hero"><div class="hero-text"><h2>中考数学专项训练</h2>';
+    html += '<p class="hero-desc">按知识点选专项、按 4 档难度选起点。提交后公布完整答案与解题过程，再根据你具体的错因安排不同路线：漏条件就练带干扰条件的变式题，概念混了就做概念对比，漏了取值范围与分类讨论就先补条件检验。</p></div></div>';
 
     html += '<div class="stat-strip">';
     html += '<div class="stat-card"><div class="stat-num">' + totalCount + '</div><div class="stat-label">题库题目</div></div>';
@@ -160,7 +172,7 @@
       var sb = SUBS[i];
       var cnt = subQ();
       html += '<div class="subject-card' + (S.sub === sb.id ? ' selected' : '') + '" data-sub="' + sb.id + '">';
-      html += '<div class="subject-icon" style="background:' + sb.color + '1f;color:' + sb.color + '">' + esc(sb.name.charAt(0)) + '</div>';
+      html += '<div class="subject-icon" style="background:' + sb.color + '1f;color:' + sb.color + '"><span class="ic-txt">' + (SUB_ICONS[sb.id] || esc(sb.name.charAt(0))) + '</span></div>';
       html += '<h4>' + esc(sb.name) + '</h4>';
       html += '<p>' + esc(sb.desc) + '</p>';
       html += '<div class="subject-count">' + cnt + ' 道题 · 4 个难度</div>';
@@ -186,7 +198,7 @@
     var sbSel = subById(S.sub), dfSel = diffByLv(S.lv);
     html += '<div class="start-bar"><div class="start-summary">';
     html += '<strong>' + esc(sbSel.name) + ' · ' + esc(dfSel.name) + '</strong>';
-    html += '<span>本组从 ' + pool.length + ' 道题中抽 ' + Math.min(10, pool.length) + ' 道，提交后公布完整答案与逐题错因</span>';
+    html += '<span>每次 50 道题（该范围共 ' + pool.length + ' 道），做到只剩 5 道时自动续下一批，提交后公布完整答案与逐题错因</span>';
     html += '</div><button class="btn btn-primary btn-lg" id="btnStart">开始练习</button></div>';
 
     html += '<div class="section-block"><div class="section-head"><h3>学习记录</h3><p>只存在本机浏览器</p></div>';
@@ -211,19 +223,60 @@
     show("home");
   }
 
+  /* 每批题量：一次进来先排 50 道；做到剩 5 道时自动续下一批，不再有 5 道 / 10 道的小分组 */
+  var BATCH = 50;
+  var REFILL_AT = 5;
+
+  /* 组卷用池：先取所选难度；不足 50 道时依次补同专项其它难度，仍不足再补同难度其它专项 */
+  function poolForQuiz(sub, lv) {
+    var out = [], seen = {};
+    function add(arr) {
+      for (var i = 0; i < arr.length; i++) {
+        if (seen[arr[i].id]) continue;
+        seen[arr[i].id] = 1;
+        out.push(arr[i]);
+      }
+    }
+    add(bySubLv(sub, lv));
+    if (out.length < BATCH) {
+      var order = lvList(1, 4);
+      order.sort(function (a, b) { return (Math.abs(a - lv) - Math.abs(b - lv)) || (a - b); });
+      for (var i = 0; i < order.length && out.length < BATCH; i++) add(bySubLv(sub, order[i]));
+    }
+    if (out.length < BATCH) {
+      for (var s = 0; s < SUBS.length && out.length < BATCH; s++) add(bySubLv(SUBS[s].id, lv));
+    }
+    return out;
+  }
+
+  /* 续题：从池里再取最多 50 道本轮尚未出现的题；池空了标记一下，避免反复计算 */
+  function extendQuiz() {
+    var Q = S.quiz;
+    if (!Q || Q.exhausted) return false;
+    var ids = [];
+    for (var i = 0; i < Q.items.length; i++) ids.push(Q.items[i].id);
+    var more = sampleQuiz(Q.pool, BATCH, ids);
+    if (!more.length) { Q.exhausted = true; return false; }
+    for (var k = 0; k < more.length; k++) Q.items.push(more[k]);
+    return true;
+  }
+
   /* ---------------- 答题 ---------------- */
   function startQuiz() {
     var pool = bySubLv(S.sub, S.lv);
     if (!pool.length) { alert("该组合暂无题目"); return; }
-    var items = sampleQuiz(pool, 10);
-    S.quiz = { sub: S.sub, lv: S.lv, items: items, answers: {}, idx: 0, submitted: false };
+    var qpool = poolForQuiz(S.sub, S.lv);
+    var items = sampleQuiz(qpool, BATCH, []);
+    S.quiz = { sub: S.sub, lv: S.lv, pool: qpool, items: items, answers: {}, idx: 0, submitted: false };
     renderQuiz();
   }
   /* 从题库池里抽题：优先抽没做过的，做完一轮再回头抽 */
-  function sampleQuiz(pool, n) {
+  function sampleQuiz(pool, n, exclude) {
     var seen = P.seen || [];
+    var skip = exclude || [];
     var fresh = [], old = [];
     for (var i = 0; i < pool.length; i++) {
+      if (skip.indexOf(pool[i].id) >= 0) continue;
       if (seen.indexOf(pool[i].id) >= 0) old.push(pool[i]); else fresh.push(pool[i]);
     }
     var out = [];
@@ -246,6 +299,7 @@
 
   function renderQuiz() {
     var Q = S.quiz;
+    if (Q.items.length - Q.idx - 1 <= REFILL_AT) extendQuiz();
     var q = Q.items[Q.idx];
     var answered = 0;
     for (var i = 0; i < Q.items.length; i++) { if (Q.answers[Q.items[i].id] != null) answered += 1; }
@@ -269,9 +323,17 @@
 
     html += '<div class="quiz-nav">';
     html += '<button class="pager-btn" id="btnPrev"' + (Q.idx === 0 ? " disabled" : "") + '>上一题</button>';
-    html += '<span class="answer-status">' + (answered === Q.items.length ? "已全部作答，可以提交" : "未答 " + (Q.items.length - answered) + " 题") + '</span>';
-    if (Q.idx < Q.items.length - 1) html += '<button class="pager-btn primary" id="btnNext">下一题</button>';
-    else html += '<button class="pager-btn primary" id="btnSubmit">提交并公布答案</button>';
+    var atEnd = Q.idx >= Q.items.length - 1;
+    var atBatch = ((Q.idx + 1) % BATCH === 0) && !atEnd;
+    html += '<span class="answer-status">' + (atEnd ? (answered === Q.items.length ? "已全部作答，可以提交" : "未答 " + (Q.items.length - answered) + " 题") : "已答 " + answered + " 题 · 本批第 " + ((Q.idx % BATCH) + 1) + " / " + BATCH + " 道") + '</span>';
+    if (atBatch) {
+      html += '<button class="pager-btn" id="btnNext">继续下一批</button>';
+      html += '<button class="pager-btn primary" id="btnSubmit">提交并公布答案</button>';
+    } else if (!atEnd) {
+      html += '<button class="pager-btn primary" id="btnNext">下一题</button>';
+    } else {
+      html += '<button class="pager-btn primary" id="btnSubmit">提交并公布答案</button>';
+    }
     html += '</div>';
 
     $("view-quiz").innerHTML = html;
@@ -288,7 +350,7 @@
     if ($("btnNext")) $("btnNext").onclick = function () { if (Q.idx < Q.items.length - 1) { Q.idx += 1; renderQuiz(); } };
     if ($("btnSubmit")) $("btnSubmit").onclick = function () {
       var miss = 0;
-      for (var m = 0; m < Q.items.length; m++) { if (Q.answers[Q.items[m].id] == null) miss += 1; }
+      for (var m = 0; m <= Q.idx; m++) { if (Q.answers[Q.items[m].id] == null) miss += 1; }
       if (miss > 0) { if (!confirm("还有 " + miss + " 道题没有作答，仍然提交？")) return; }
       submitQuiz();
     };
@@ -299,7 +361,7 @@
   function submitQuiz() {
     var Q = S.quiz;
     var rows = [], right = 0, causeCount = {}, kpWrong = {};
-    for (var i = 0; i < Q.items.length; i++) {
+    for (var i = 0; i <= Q.idx; i++) {
       var q = Q.items[i];
       var chosen = Q.answers[q.id];
       var ok = chosen === q.ans;
@@ -777,7 +839,7 @@
     var html = '';
     html += '<div class="quiz-head"><div class="quiz-meta">关于数学模块</div>';
     html += '<div class="quiz-actions"><button class="btn btn-ghost btn-sm" id="btnAboutHome">回到首页</button></div></div>';
-    html += '<div class="about-card"><div class="about-logo">数</div>';
+    html += '<div class="about-card"><div class="about-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:30px;height:30px"><path d="M18.4 4.9H6.4l6.2 7.1-6.2 7.1h12"/></svg></div>';
     html += '<div class="about-desc">中考数学专项练习：8 个专项 × 4 档难度，共 ' + totalQ() + ' 道题。提交后公布完整答案与解题过程，并按具体错因安排不同训练顺序。</div>';
     html += '<div class="about-version">题库规模 · ' + totalQ() + ' 题</div>';
     html += '<div class="about-note">记录只存在本机浏览器，换设备或换浏览器不共享。错因定位以「具体到哪一步出错」为准，不使用「这一科都不会」这类笼统结论。</div></div>';

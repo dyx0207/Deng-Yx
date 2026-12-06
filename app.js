@@ -22,7 +22,6 @@ function shuffle(arr) {
   return a;
 }
 function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
-function pad3(n) { return String(n).padStart(3, "0"); }
 function getToday() {
   const d = new Date();
   return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
@@ -89,7 +88,6 @@ const K_TR = "zk_training";
 const K_MASTER = "zk_mastery";
 const K_VER = "zk_version";
 const K_USED = "zk_used"; /* 记录各专项×难度已练过的题号，保证连续组不重复 */
-const K_BUMP = "zk_bump_v027"; /* 本次更新（三难度区分度重构：词汇专项题型分层 + 版本随机递增）一次性版本递增标记 */
 
 function loadJSON(key, def) {
   try {
@@ -102,44 +100,32 @@ function saveJSON(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* 忽略 */ }
 }
 
-/* ---------- 版本号：每日首次打开递增 + 官方更新递增（硬性规则：每次递增均随机 1–9） ---------- */
+/* ---------- 版本号：只在「发布新版本」时更新（第二个小数点后随机加 1–9，满 10 向前进位） ---------- */
+/* 日常打开不递增、不随机变化；发布时只改下面这行的随机增量（1–9） */
+var RELEASE_VERSION = incrementVersion("1.0.0", 7); /* 本次发布：1.0.0 + 随机 7 → 1.0.7 */
 function randVersion() {
-  return { str: "1.000.000", date: getToday() };
+  return { str: RELEASE_VERSION, date: getToday() };
 }
-/* step：所有递增（每日首次、官方更新）均为随机 1–9；达到 1000 时向前进位 */
+/* step：每次递增均为随机 1–9；第二个小数点后的数达到 10 时，向前一位进 1 */
 function incrementVersion(str, step) {
   const parts = str.split(".");
-  let last = parseInt(parts[2], 10) + step;
-  let mid = parseInt(parts[1], 10);
-  if (last >= 1000) {
-    mid += Math.floor(last / 1000);
-    last = last % 1000;
+  const head = parts[0] || "1";
+  let mid = parseInt(parts[1], 10) || 0;
+  let last = (parseInt(parts[2], 10) || 0) + step;
+  if (last >= 10) {
+    mid += Math.floor(last / 10);
+    last = last % 10;
   }
-  return parts[0] + "." + pad3(mid) + "." + pad3(last);
+  return head + "." + mid + "." + last;
 }
 function loadVersion() {
-  let v = loadJSON(K_VER, null);
-  const today = getToday();
-  let needBump = true;
-  try { needBump = !localStorage.getItem(K_BUMP); } catch (e) { needBump = false; }
-  if (!v) {
-    v = randVersion();
-    /* 首次打开且本次为官方更新：随机递增 1–9 */
-    if (needBump) v = { str: incrementVersion(v.str, randInt(1, 9)), date: today };
-    saveJSON(K_VER, v);
-  } else if (v.date !== today) {
-    /* 每日首次打开：随机递增 1–9（硬性规则） */
-    v = { str: incrementVersion(v.str, randInt(1, 9)), date: today };
-    saveJSON(K_VER, v);
-  } else if (needBump) {
-    /* 同日已递增过，但本次为官方更新：再随机递增 1–9（仅更新场景） */
-    v = { str: incrementVersion(v.str, randInt(1, 9)), date: today };
+  /* 以代码里的发布版本为准：本地旧值（含以前按天自增出来的值）一律覆盖，不再自增 */
+  var v = loadJSON(K_VER, null);
+  if (!v || v.str !== RELEASE_VERSION) {
+    v = { str: RELEASE_VERSION, date: getToday() };
     saveJSON(K_VER, v);
   }
-  if (needBump) {
-    try { localStorage.setItem(K_BUMP, "1"); } catch (e) { /* 忽略 */ }
-  }
-  return v.str;
+  return RELEASE_VERSION;
 }
 
 /* ---------- 记录相关 ---------- */
@@ -193,17 +179,45 @@ function groupPassages(items) {
   return groups;
 }
 
-function buildSession(subjId, diffId) {
+/* 每批题量：一次进来先排 50 道；做到剩 5 道时自动续下一批，不再有 5 道的小分组 */
+const BATCH = 50;
+const REFILL_AT = 5;
+
+/* 阅读/完形按整篇取题，凑够 want 道为止（同一篇的几道题不拆开） */
+function passageIds(items, want) {
+  const groups = shuffle(groupPassages(items));
+  const chosen = [];
+  let total = 0;
+  for (const g of groups) {
+    chosen.push(g.ids);
+    total += g.ids.length;
+    if (total >= want) break;
+  }
+  return [].concat.apply([], chosen);
+}
+
+function buildSession(subjId, diffId, want) {
+  const n = want || BATCH;
   const pool = Q_ALL.filter(function (q) { return q.s === subjId && q.d === diffId; });
   /* 组间不重叠：跳过本专项×难度已练过的题；练满一轮后自动重新开始 */
   const used = loadJSON(K_USED, {})[subjId + "|" + diffId] || [];
   const fresh = pool.filter(function (q) { return used.indexOf(q.id) === -1; });
-  const source = fresh.length >= 5 ? fresh : pool;
-  if (subjId === "cloze" || subjId === "reading") {
-    const groups = shuffle(groupPassages(source));
-    return groups[0].ids.slice(0, 5);
-  }
-  return shuffle(source).slice(0, 5).map(function (q) { return q.id; });
+  const source = fresh.length >= n ? fresh : pool;
+  if (subjId === "cloze" || subjId === "reading") return passageIds(source, n);
+  return shuffle(source).slice(0, n).map(function (q) { return q.id; });
+}
+
+/* 续题：从同一专项×难度里再取最多 50 道本轮没出现过的题 */
+function extendQuiz() {
+  if (!quiz || quiz.exhausted) return false;
+  const pool = Q_ALL.filter(function (q) {
+    return q.s === quiz.subj && q.d === quiz.diff && quiz.items.indexOf(q.id) === -1;
+  });
+  if (!pool.length) { quiz.exhausted = true; return false; }
+  const more = quiz.subj === "cloze" || quiz.subj === "reading" ? passageIds(pool, BATCH) : shuffle(pool).slice(0, BATCH).map(function (q) { return q.id; });
+  if (!more.length) { quiz.exhausted = true; return false; }
+  quiz.items = quiz.items.concat(more);
+  return true;
 }
 function markUsed(subjId, diffId, ids) {
   const u = loadJSON(K_USED, {});
@@ -420,6 +434,7 @@ function startTimer() {
 function stopTimer() { if (timerTick) { clearInterval(timerTick); timerTick = null; } }
 
 function renderQuizQuestion() {
+  if (quiz.items.length - quiz.idx - 1 <= REFILL_AT) extendQuiz();
   const q = QMAP[quiz.items[quiz.idx]];
   const n = quiz.items.length;
   $("quizProgress").textContent = (quiz.idx + 1) + " / " + n;
